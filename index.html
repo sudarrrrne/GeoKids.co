@@ -1,0 +1,2211 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GeoKids - Petualangan Mengenal Bentuk Geometri</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka untuk tipografi bulat yang ramah anak PAUD -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Pengaturan Dasar & Font Ramah Anak */
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body {
+            font-family: 'Fredoka', sans-serif;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(180deg, #56CCF2 0%, #B3ECFF 64%, #8CE99A 64%, #51CF66 100%);
+            height: 100vh;
+            height: 100dvh;
+            width: 100vw;
+        }
+
+        /* Scrollbar halus khusus area Peta 20 Level */
+        .custom-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 10px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #F59F00;
+            border-radius: 10px;
+        }
+
+        /* Tombol 3D Bouncy Ramah Sentuhan Anak PAUD */
+        .btn-bouncy {
+            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.2), 0 10px 18px rgba(0, 0, 0, 0.14);
+        }
+        .btn-bouncy:hover {
+            transform: translateY(-3px) scale(1.03);
+        }
+        .btn-bouncy:active {
+            transform: translateY(4px) scale(0.97);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2), 0 4px 8px rgba(0, 0, 0, 0.14);
+        }
+
+        /* Animasi Awan Bergerak */
+        @keyframes floatCloud {
+            0% { transform: translateX(-160px); }
+            100% { transform: translateX(calc(100vw + 160px)); }
+        }
+        .cloud-slow {
+            animation: floatCloud 42s linear infinite;
+        }
+        .cloud-medium {
+            animation: floatCloud 29s linear infinite;
+        }
+
+        /* Animasi Mengambang & Berdenyut Lembut */
+        @keyframes gentleFloat {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-7px) rotate(2deg); }
+        }
+        .animate-float {
+            animation: gentleFloat 3s ease-in-out infinite;
+        }
+
+        @keyframes pulseBig {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+        .animate-pulse-big {
+            animation: pulseBig 2.2s ease-in-out infinite;
+        }
+
+        /* Animasi Kartu Aktif di Menu Materi */
+        @keyframes popCard {
+            0% { transform: scale(0.95); }
+            50% { transform: scale(1.06); }
+            100% { transform: scale(1.02); }
+        }
+        .animate-pop-card {
+            animation: popCard 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* Animasi Salah (Goyang Lembut Memantul) */
+        @keyframes gentleWobble {
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            20% { transform: translateX(-10px) rotate(-5deg); }
+            40% { transform: translateX(10px) rotate(5deg); }
+            60% { transform: translateX(-7px) rotate(-3deg); }
+            80% { transform: translateX(7px) rotate(3deg); }
+        }
+        .animate-wobble {
+            animation: gentleWobble 0.55s ease-in-out;
+        }
+
+        /* Animasi Bintang Muncul */
+        @keyframes popStar {
+            0% { transform: scale(0) rotate(-45deg); opacity: 0; }
+            70% { transform: scale(1.3) rotate(10deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        .animate-pop-star {
+            animation: popStar 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* Kartu Pilihan & Target */
+        .game-card {
+            background: #FFFFFF;
+            border: 5px solid #FFE066;
+            border-radius: 26px;
+            box-shadow: 0 8px 0 #F59F00, 0 12px 20px rgba(0, 0, 0, 0.13);
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .game-card:hover {
+            transform: translateY(-3px) scale(1.02);
+            border-color: #FFD43B;
+        }
+        .game-card.selected {
+            border-color: #FF6B6B;
+            box-shadow: 0 0 0 6px rgba(255, 107, 107, 0.35), 0 8px 0 #FA5252;
+            transform: scale(1.05);
+        }
+
+        /* Dropzone Adegan Rakit Bentuk */
+        .drop-slot {
+            transition: all 0.25s ease;
+            cursor: pointer;
+        }
+        .drop-slot.highlight {
+            filter: drop-shadow(0 0 14px #FFD43B);
+            transform: scale(1.04);
+        }
+
+        /* Canvas Konfeti */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+    </style>
+</head>
+<body class="relative flex flex-col justify-between overflow-hidden" onclick="unlockAudioOnFirstTap()">
+
+    <!-- LATAR BELAKANG DEKORATIF KARTUN (MATAHARI, AWAN, BUKIT, BUNGA) -->
+    <div id="bg-decorations" class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <!-- Matahari Tersenyum -->
+        <div class="absolute top-14 right-4 sm:top-16 sm:right-10 w-14 h-14 sm:w-22 sm:h-22 animate-float opacity-95">
+            <svg viewBox="0 0 120 120" class="w-full h-full">
+                <g stroke="#FFD43B" stroke-width="8" stroke-linecap="round">
+                    <line x1="60" y1="6" x2="60" y2="20" />
+                    <line x1="60" y1="100" x2="60" y2="114" />
+                    <line x1="6" y1="60" x2="20" y2="60" />
+                    <line x1="100" y1="60" x2="114" y2="60" />
+                    <line x1="22" y1="22" x2="32" y2="32" />
+                    <line x1="88" y1="88" x2="98" y2="98" />
+                    <line x1="98" y1="22" x2="88" y2="32" />
+                    <line x1="32" y1="88" x2="22" y2="98" />
+                </g>
+                <circle cx="60" cy="60" r="34" fill="#FFE066" stroke="#FAB005" stroke-width="4"/>
+                <circle cx="48" cy="54" r="4" fill="#495057"/>
+                <circle cx="72" cy="54" r="4" fill="#495057"/>
+                <path d="M 48 68 Q 60 78 72 68" stroke="#495057" stroke-width="4" fill="none" stroke-linecap="round"/>
+                <circle cx="41" cy="62" r="4" fill="#FFA8A8" opacity="0.7"/>
+                <circle cx="79" cy="62" r="4" fill="#FFA8A8" opacity="0.7"/>
+            </svg>
+        </div>
+
+        <!-- Awan Kartun -->
+        <div class="cloud-slow absolute top-14 left-0 opacity-90 w-32 sm:w-44">
+            <svg viewBox="0 0 200 90" class="w-full">
+                <path d="M45,75 L155,75 C175,75 188,60 185,43 C182,28 168,20 153,22 C146,8 130,2 114,6 C100,10 91,20 88,32 C78,26 64,28 55,37 C40,37 28,48 30,62 C32,70 38,75 45,75 Z" fill="#FFFFFF"/>
+            </svg>
+        </div>
+        <div class="cloud-medium absolute top-28 left-0 opacity-80 w-24 sm:w-36" style="animation-delay: -14s;">
+            <svg viewBox="0 0 200 90" class="w-full">
+                <path d="M45,75 L155,75 C175,75 188,60 185,43 C182,28 168,20 153,22 C146,8 130,2 114,6 C100,10 91,20 88,32 C78,26 64,28 55,37 C40,37 28,48 30,62 C32,70 38,75 45,75 Z" fill="#FFFFFF"/>
+            </svg>
+        </div>
+
+        <!-- Bukit Hijau & Bunga di Bagian Bawah -->
+        <div class="absolute bottom-0 left-0 right-0 h-[36vh]">
+            <svg viewBox="0 0 1440 320" preserveAspectRatio="none" class="w-full h-full">
+                <path fill="#69DB7C" d="M0,96L80,112C160,128,320,160,480,154.7C640,149,800,107,960,101.3C1120,96,1280,128,1360,144L1440,160L1440,320L0,320Z"></path>
+                <path fill="#40C057" d="M0,192L120,181.3C240,171,480,149,720,165.3C960,181,1200,235,1320,261.3L1440,288L1440,320L0,320Z"></path>
+            </svg>
+            <div class="absolute bottom-3 left-6 text-2xl sm:text-4xl">🌼</div>
+            <div class="absolute bottom-7 left-1/4 text-xl sm:text-3xl">🌷</div>
+            <div class="absolute bottom-4 right-1/3 text-2xl sm:text-4xl">🌸</div>
+            <div class="absolute bottom-8 right-8 text-xl sm:text-3xl">🌻</div>
+        </div>
+    </div>
+
+    <!-- Canvas Konfeti untuk Perayaan -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- TOP NAVIGATION BAR GLOBAL -->
+    <header class="relative z-30 w-full px-3 py-2 sm:px-6 sm:py-3 flex items-center justify-between gap-2">
+        <!-- Kiri: Tombol Menu Utama & Peta Level -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <button id="btn-home" onclick="goHome()" aria-label="Menu Utama" class="hidden btn-bouncy bg-white border-4 border-sky-400 text-sky-600 rounded-2xl px-2.5 py-1.5 sm:px-4 sm:py-2 items-center gap-1.5 font-bold text-xs sm:text-base cursor-pointer">
+                <span class="text-lg sm:text-xl">🏠</span>
+                <span class="hidden sm:inline">Menu</span>
+            </button>
+
+            <button id="btn-map-nav" onclick="openLevelMap()" aria-label="Peta 20 Tahap" class="hidden btn-bouncy bg-white border-4 border-amber-400 text-amber-700 rounded-2xl px-2.5 py-1.5 sm:px-4 sm:py-2 items-center gap-1.5 font-bold text-xs sm:text-base cursor-pointer">
+                <span class="text-lg sm:text-xl">🗺️</span>
+                <span class="hidden sm:inline">Peta Tahap</span>
+            </button>
+        </div>
+
+        <!-- Tengah: Badge Tahap & Total Bintang (hanya muncul saat mode Bermain) -->
+        <div id="gameplay-progress" class="hidden bg-white/95 border-4 border-amber-400 rounded-full px-3 py-1 sm:px-5 sm:py-1.5 shadow-lg items-center gap-2">
+            <span id="tier-badge" class="hidden md:inline-block bg-sky-100 text-sky-800 font-bold px-2.5 py-0.5 rounded-full text-xs">
+                Tingkat 1
+            </span>
+            <span id="level-badge" class="bg-amber-400 text-amber-950 font-bold px-3 py-0.5 rounded-full text-xs sm:text-base">
+                Tahap 1 / 20
+            </span>
+            <span class="font-bold text-amber-600 text-xs sm:text-base flex items-center gap-1">
+                <span>⭐</span>
+                <span id="total-stars-count">0/20</span>
+            </span>
+        </div>
+
+        <!-- Kanan: Kontrol Musik BGM, Suara Narasi, & Dengarkan Lagi -->
+        <div class="flex items-center gap-1.5 sm:gap-2 ml-auto">
+            <!-- Toggle Musik Latar -->
+            <button id="btn-toggle-bgm" onclick="toggleBGM()" aria-label="Musik Latar" class="btn-bouncy bg-white border-4 border-purple-400 text-purple-700 rounded-2xl px-2.5 py-1.5 sm:px-3.5 sm:py-2 flex items-center gap-1 font-bold text-xs sm:text-base cursor-pointer">
+                <span id="bgm-icon" class="text-base sm:text-xl">🎵</span>
+                <span id="bgm-label" class="hidden lg:inline">Musik: ON</span>
+            </button>
+
+            <!-- Toggle Suara Narasi -->
+            <button id="btn-toggle-voice" onclick="toggleVoice()" aria-label="Suara Narasi" class="btn-bouncy bg-white border-4 border-emerald-400 text-emerald-700 rounded-2xl px-2.5 py-1.5 sm:px-3.5 sm:py-2 flex items-center gap-1 font-bold text-xs sm:text-base cursor-pointer">
+                <span id="voice-icon" class="text-base sm:text-xl">🗣️</span>
+                <span id="voice-label" class="hidden lg:inline">Suara: ON</span>
+            </button>
+
+            <!-- Tombol Ulangi Narasi -->
+            <button id="btn-repeat-voice" onclick="repeatInstruction()" aria-label="Dengarkan Lagi" class="hidden btn-bouncy bg-amber-400 border-4 border-amber-500 text-amber-950 rounded-2xl px-2.5 py-1.5 sm:px-4 sm:py-2 items-center gap-1.5 font-bold text-xs sm:text-base cursor-pointer">
+                <span class="text-base sm:text-xl">🔊</span>
+                <span class="hidden sm:inline">Dengarkan</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="relative z-10 flex-1 flex flex-col items-center justify-center w-full max-w-5xl mx-auto px-3 sm:px-6 overflow-hidden">
+
+        <!-- =================================================================
+             1. LAYAR UTAMA (HOME SCREEN - GEOKIDS)
+             ================================================================= -->
+        <section id="home-screen" class="flex flex-col items-center justify-center text-center w-full max-w-2xl px-2 sm:px-4">
+            <!-- Ikon 4 Bentuk Geometri Lucu -->
+            <div class="flex items-center justify-center gap-3 sm:gap-5 mb-3 sm:mb-4">
+                <div class="w-14 h-14 sm:w-20 sm:h-20 animate-float" style="animation-delay: 0s;">
+                    <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
+                        <circle cx="50" cy="50" r="44" fill="#FFD43B" stroke="#F59F00" stroke-width="6"/>
+                        <circle cx="36" cy="44" r="4.5" fill="#212529"/>
+                        <circle cx="64" cy="44" r="4.5" fill="#212529"/>
+                        <path d="M 38 58 Q 50 70 62 58" stroke="#212529" stroke-width="5" fill="none" stroke-linecap="round"/>
+                        <circle cx="28" cy="52" r="4" fill="#FF8787" opacity="0.7"/>
+                        <circle cx="72" cy="52" r="4" fill="#FF8787" opacity="0.7"/>
+                    </svg>
+                </div>
+                <div class="w-14 h-14 sm:w-20 sm:h-20 animate-float" style="animation-delay: 0.4s;">
+                    <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
+                        <polygon points="50,10 92,86 8,86" fill="#FF6B6B" stroke="#E03131" stroke-width="6" stroke-linejoin="round"/>
+                        <circle cx="40" cy="58" r="4" fill="#212529"/>
+                        <circle cx="60" cy="58" r="4" fill="#212529"/>
+                        <path d="M 42 70 Q 50 78 58 70" stroke="#212529" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div class="w-14 h-14 sm:w-20 sm:h-20 animate-float" style="animation-delay: 0.8s;">
+                    <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
+                        <rect x="12" y="12" width="76" height="76" rx="14" fill="#4DABF7" stroke="#1971C2" stroke-width="6"/>
+                        <circle cx="38" cy="46" r="4.5" fill="#212529"/>
+                        <circle cx="62" cy="46" r="4.5" fill="#212529"/>
+                        <path d="M 40 60 Q 50 70 60 60" stroke="#212529" stroke-width="5" fill="none" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div class="w-20 h-14 sm:w-28 sm:h-20 animate-float" style="animation-delay: 1.2s;">
+                    <svg viewBox="0 0 140 100" class="w-full h-full drop-shadow-md">
+                        <rect x="8" y="16" width="124" height="68" rx="14" fill="#51CF66" stroke="#2B8A3E" stroke-width="6"/>
+                        <circle cx="52" cy="46" r="4.5" fill="#212529"/>
+                        <circle cx="88" cy="46" r="4.5" fill="#212529"/>
+                        <path d="M 58 60 Q 70 70 82 60" stroke="#212529" stroke-width="5" fill="none" stroke-linecap="round"/>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Kartu Judul GeoKids -->
+            <div class="bg-white/95 border-8 border-amber-400 rounded-[34px] p-4 sm:p-6 shadow-2xl mb-4 sm:mb-6 w-full">
+                <span class="inline-block bg-sky-100 text-sky-700 font-bold px-4 py-1 rounded-full text-xs sm:text-sm mb-2">
+                    Edukasi Matematika PAUD • Usia 4–6 Tahun
+                </span>
+                <h1 class="text-5xl sm:text-7xl font-bold tracking-tight leading-none mb-2">
+                    <span class="text-rose-500">Geo</span><span class="text-sky-500">Kids</span>
+                </h1>
+                <p class="text-amber-600 text-lg sm:text-2xl font-bold mb-1">
+                    Petualangan Mengenal Bentuk Geometri
+                </p>
+                <p id="voice-status-hint" class="text-slate-500 text-xs sm:text-sm font-medium">
+                    Pelajari 4 bentuk dasar lalu taklukkan 20 tantangan seru!
+                </p>
+            </div>
+
+            <!-- 3 Tombol Navigasi Utama -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-3.5 w-full">
+                <button onclick="openMaterialMenu()" class="btn-bouncy w-full sm:w-auto bg-gradient-to-b from-amber-300 to-amber-500 border-4 border-white text-amber-950 text-base sm:text-xl font-bold px-5 py-3.5 sm:px-6 sm:py-4 rounded-full flex items-center justify-center gap-2 cursor-pointer">
+                    <span class="text-xl sm:text-2xl">📚</span>
+                    <span>Belajar Bentuk</span>
+                </button>
+
+                <button onclick="openLevelMap()" class="btn-bouncy w-full sm:w-auto bg-gradient-to-b from-sky-400 to-sky-600 border-4 border-white text-white text-base sm:text-xl font-bold px-5 py-3.5 sm:px-6 sm:py-4 rounded-full flex items-center justify-center gap-2 cursor-pointer">
+                    <span class="text-xl sm:text-2xl">🗺️</span>
+                    <span>Pilih Level (20 Tahap)</span>
+                </button>
+
+                <button onclick="startGameFromBeginning()" class="btn-bouncy animate-pulse-big w-full sm:w-auto bg-gradient-to-b from-emerald-400 to-emerald-600 border-4 border-white text-white text-base sm:text-xl font-bold px-6 py-3.5 sm:px-7 sm:py-4 rounded-full flex items-center justify-center gap-2 cursor-pointer">
+                    <span class="text-xl sm:text-2xl">🚀</span>
+                    <span>Mulai Main</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             2. MENU MATERI (EKSPLORASI 4 BENTUK GEOMETRI DASAR)
+             ================================================================= -->
+        <section id="material-screen" class="hidden flex-col items-center justify-between w-full h-full py-1 sm:py-2">
+            <div class="bg-white/95 border-4 border-amber-400 rounded-3xl px-4 py-2 sm:px-7 sm:py-2.5 shadow-md text-center w-full max-w-4xl">
+                <h2 class="text-lg sm:text-3xl font-bold text-slate-800">
+                    📚 Mengenal Empat Bentuk Geometri Dasar
+                </h2>
+                <p class="text-xs sm:text-base text-slate-600 font-medium">
+                    Sentuh kartu bentuk di bawah ini untuk mendengarkan ciri dan contoh bendanya!
+                </p>
+            </div>
+
+            <div id="material-cards-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 w-full max-w-5xl my-auto py-1">
+                <!-- Diisi dinamis oleh JS -->
+            </div>
+
+            <div class="bg-white/95 border-4 border-sky-400 rounded-3xl px-4 py-2 sm:px-6 sm:py-3 shadow-lg w-full max-w-4xl flex flex-col sm:flex-row items-center justify-between gap-2.5">
+                <div class="flex items-center gap-3 text-left flex-1">
+                    <div id="material-mascot" class="text-3xl sm:text-4xl flex-shrink-0">🦉</div>
+                    <div>
+                        <div id="material-detail-title" class="font-bold text-sky-700 text-sm sm:text-xl">
+                            Pilih salah satu bentuk di atas!
+                        </div>
+                        <p id="material-detail-desc" class="text-slate-600 text-xs sm:text-base font-medium leading-snug">
+                            Setiap bentuk punya ciri khas dan benda yang mirip di sekitar kita.
+                        </p>
+                    </div>
+                </div>
+
+                <button onclick="openLevelMap()" class="btn-bouncy flex-shrink-0 bg-gradient-to-b from-emerald-400 to-emerald-600 border-4 border-white text-white font-bold text-sm sm:text-lg px-5 py-2.5 sm:px-6 sm:py-3 rounded-full flex items-center gap-2 cursor-pointer">
+                    <span>Pilih Tahap</span>
+                    <span>➡️</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             3. MENU PETA 20 LEVEL (4 TINGKATAN SOAL BERTAHAP)
+             ================================================================= -->
+        <section id="level-map-screen" class="hidden flex-col items-center justify-between w-full h-full py-1 sm:py-2">
+            <!-- Header Peta Level + Tombol Buka Semua -->
+            <div class="bg-white/95 border-4 border-amber-400 rounded-3xl px-4 py-2 sm:px-6 sm:py-3 shadow-md w-full max-w-5xl flex flex-col sm:flex-row items-center justify-between gap-2">
+                <div class="text-center sm:text-left">
+                    <h2 class="text-lg sm:text-2xl font-bold text-slate-800">
+                        🗺️ Peta Petualangan GeoKids (20 Tahap)
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-600 font-medium">
+                        Bintang Terkumpul: <strong id="map-stars-summary" class="text-amber-600">0 dari 20 ⭐</strong>
+                    </p>
+                </div>
+
+                <button id="btn-unlock-all" onclick="unlockAllLevels()" class="btn-bouncy bg-gradient-to-b from-purple-400 to-purple-600 border-3 border-white text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-full flex items-center gap-1.5 cursor-pointer">
+                    <span>🔓</span>
+                    <span>Buka Semua Tahap</span>
+                </button>
+            </div>
+
+            <!-- Kontainer Scrollable 4 Tingkatan Level -->
+            <div id="levels-container" class="w-full max-w-5xl flex-1 overflow-y-auto custom-scroll my-2 pr-1 space-y-3 sm:space-y-4">
+                <!-- Diisi dinamis 4 Tingkat x 5 Level -->
+            </div>
+        </section>
+
+        <!-- =================================================================
+             4. LAYAR SOAL PILIHAN BENDA & TEBAK CIRI (LEVEL 1-10 & 14-15)
+             ================================================================= -->
+        <section id="quiz-screen" class="hidden flex-col items-center justify-between w-full h-full py-1 sm:py-3">
+            <!-- Panel Instruksi -->
+            <div class="bg-white/95 border-4 border-sky-400 rounded-3xl px-4 py-2.5 sm:px-7 sm:py-3.5 shadow-lg flex flex-col sm:flex-row items-center gap-3 sm:gap-5 w-full max-w-4xl">
+                <div id="target-shape-display" class="w-16 h-16 sm:w-24 sm:h-24 flex-shrink-0 flex items-center justify-center animate-float">
+                    <!-- SVG Bentuk Target atau Maskot Detektif -->
+                </div>
+                <div class="text-center sm:text-left flex-1">
+                    <div class="inline-block bg-amber-100 text-amber-800 font-bold px-3 py-0.5 rounded-full text-xs sm:text-sm mb-1">
+                        <span id="shape-name-badge">Bentuk: Lingkaran</span>
+                    </div>
+                    <h2 id="instruction-text" class="text-lg sm:text-2xl font-bold text-slate-800 leading-snug">
+                        Ayo pilih benda yang berbentuk Lingkaran!
+                    </h2>
+                </div>
+            </div>
+
+            <!-- Grid Kartu Pilihan (Dinamis 2, 3, atau 4 kolom) -->
+            <div id="options-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-5 w-full max-w-4xl my-auto px-1">
+                <!-- Kartu Pilihan -->
+            </div>
+
+            <!-- Bar Bawah: Maskot Pemandu -->
+            <div class="flex items-center gap-3 bg-white/95 border-4 border-emerald-400 rounded-full px-4 py-1.5 sm:py-2 shadow-md max-w-2xl w-full">
+                <div id="mascot-avatar" class="text-2xl sm:text-4xl flex-shrink-0">🦉</div>
+                <p id="mascot-speech" class="text-slate-700 font-bold text-xs sm:text-base leading-tight">
+                    Sentuh jawaban yang paling tepat ya!
+                </p>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             5. LAYAR MISI RAKIT ADEGAN & BENTUK GANDA (LEVEL 11-13 & 16-20)
+             ================================================================= -->
+        <section id="assembly-screen" class="hidden flex-col items-center justify-between w-full h-full py-1 sm:py-2">
+            <!-- Header Instruksi Rakit -->
+            <div class="bg-white/95 border-4 border-amber-400 rounded-2xl px-4 py-1.5 sm:px-6 sm:py-2 shadow-md text-center w-full max-w-4xl">
+                <h2 id="assembly-title" class="text-base sm:text-2xl font-bold text-slate-800">
+                    🚚 Rakit Truk Geometri!
+                </h2>
+                <p id="assembly-subtitle" class="text-xs sm:text-sm text-slate-600 font-medium">
+                    Seret bentuk ke bayangannya, atau ketuk bentuk lalu ketuk tempatnya!
+                </p>
+            </div>
+
+            <!-- Kanvas Adegan Interaktif SVG -->
+            <div class="relative w-full max-w-4xl flex-1 max-h-[48vh] sm:max-h-[53vh] my-1 bg-sky-100/90 border-4 border-white rounded-3xl shadow-xl overflow-hidden flex items-center justify-center">
+                <svg id="assembly-svg" viewBox="0 0 700 350" class="w-full h-full max-h-full">
+                    <!-- Adegan SVG dirender dinamis sesuai level -->
+                </svg>
+            </div>
+
+            <!-- Tray Pilihan Potongan Bentuk -->
+            <div id="assembly-pieces-tray" class="grid grid-cols-4 gap-2 sm:gap-4 w-full max-w-4xl bg-white/95 border-4 border-sky-400 rounded-3xl p-2 sm:p-2.5 shadow-lg">
+                <!-- Potongan bentuk yang harus dipasang -->
+            </div>
+        </section>
+
+        <!-- =================================================================
+             6. LAYAR JUARA AKHIR (VICTORY SCREEN SETELAH TAHAP 20)
+             ================================================================= -->
+        <section id="victory-screen" class="hidden flex-col items-center justify-center text-center w-full max-w-2xl px-4">
+            <div class="bg-white/95 border-8 border-amber-400 rounded-[40px] p-6 sm:p-9 shadow-2xl w-full">
+                <div class="text-5xl sm:text-7xl mb-2 animate-bounce">👑</div>
+                <h2 class="text-3xl sm:text-5xl font-bold text-amber-500 mb-2">
+                    JUARA GEOKIDS!
+                </h2>
+                <p class="text-slate-600 text-base sm:text-xl font-medium mb-5">
+                    Luar biasa! Kamu berhasil menaklukkan seluruh 20 tahap petualangan bentuk geometri!
+                </p>
+
+                <div class="flex items-center justify-center gap-2 sm:gap-4 mb-7">
+                    <span class="text-4xl sm:text-6xl animate-pop-star" style="animation-delay: 0.1s;">⭐</span>
+                    <span class="text-4xl sm:text-6xl animate-pop-star" style="animation-delay: 0.25s;">⭐</span>
+                    <span class="text-4xl sm:text-6xl animate-pop-star" style="animation-delay: 0.4s;">⭐</span>
+                    <span class="text-4xl sm:text-6xl animate-pop-star" style="animation-delay: 0.55s;">⭐</span>
+                    <span class="text-4xl sm:text-6xl animate-pop-star" style="animation-delay: 0.7s;">⭐</span>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <button onclick="openLevelMap()" class="btn-bouncy w-full sm:w-auto bg-gradient-to-b from-sky-400 to-sky-600 border-4 border-white text-white text-lg sm:text-xl font-bold px-7 py-3.5 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer">
+                        <span>🗺️</span>
+                        <span>Peta 20 Tahap</span>
+                    </button>
+                    <button onclick="goHome()" class="btn-bouncy w-full sm:w-auto bg-gradient-to-b from-amber-300 to-amber-500 border-4 border-white text-amber-950 text-lg sm:text-xl font-bold px-7 py-3.5 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer">
+                        <span>🏠</span>
+                        <span>Menu Utama</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL POPUP APRESIASI TIAP TAHAP -->
+    <div id="level-complete-modal" class="hidden fixed inset-0 z-40 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white border-8 border-amber-400 rounded-[36px] p-6 sm:p-8 max-w-md w-full text-center shadow-2xl">
+            <div class="text-6xl sm:text-7xl mb-3 animate-bounce">🌟</div>
+            <h3 id="modal-title" class="text-2xl sm:text-4xl font-bold text-emerald-600 mb-2">
+                Hebat Sekali!
+            </h3>
+            <p id="modal-desc" class="text-slate-600 text-base sm:text-xl font-medium mb-6">
+                Roda mobil berbentuk Lingkaran!
+            </p>
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button onclick="openLevelMapFromModal()" class="btn-bouncy w-full sm:w-auto bg-slate-100 border-3 border-slate-300 text-slate-700 text-base sm:text-lg font-bold px-5 py-3 rounded-full cursor-pointer">
+                    🗺️ Peta
+                </button>
+                <button onclick="nextLevel()" class="btn-bouncy w-full sm:w-auto bg-gradient-to-b from-amber-400 to-amber-500 border-4 border-white text-amber-950 text-lg sm:text-2xl font-bold px-8 py-3 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer">
+                    <span>Tahap Berikutnya</span>
+                    <span>➡️</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================================
+           1. SISTEM MUSIK LATAR (BGM XYLOPHONE CERIA) & EFEK SUARA (WEB AUDIO API)
+           ========================================================================= */
+        let audioCtx = null;
+        let bgmEnabled = true;
+        let voiceEnabled = true;
+        let bgmPlaying = false;
+        let bgmGainNode = null;
+        let bgmTimer = null;
+        let bgmStep = 0;
+
+        const BGM_MELODY = [
+            { f: 523.25, d: 0.25 }, { f: 659.25, d: 0.25 }, { f: 783.99, d: 0.25 }, { f: 659.25, d: 0.25 },
+            { f: 698.46, d: 0.25 }, { f: 880.00, d: 0.25 }, { f: 783.99, d: 0.5 },
+            { f: 587.33, d: 0.25 }, { f: 659.25, d: 0.25 }, { f: 698.46, d: 0.25 }, { f: 587.33, d: 0.25 },
+            { f: 659.25, d: 0.25 }, { f: 587.33, d: 0.25 }, { f: 523.25, d: 0.5 },
+            { f: 783.99, d: 0.25 }, { f: 659.25, d: 0.25 }, { f: 880.00, d: 0.25 }, { f: 783.99, d: 0.25 },
+            { f: 698.46, d: 0.25 }, { f: 659.25, d: 0.25 }, { f: 587.33, d: 0.5 },
+            { f: 659.25, d: 0.25 }, { f: 783.99, d: 0.25 }, { f: 659.25, d: 0.25 }, { f: 587.33, d: 0.25 },
+            { f: 523.25, d: 0.75 }, { f: 0, d: 0.25 }
+        ];
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+                bgmGainNode = audioCtx.createGain();
+                bgmGainNode.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                bgmGainNode.connect(audioCtx.destination);
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function unlockAudioOnFirstTap() {
+            initAudio();
+            if (bgmEnabled && !bgmPlaying) {
+                startBGM();
+            }
+        }
+
+        function startBGM() {
+            initAudio();
+            if (bgmPlaying || !bgmEnabled) return;
+            bgmPlaying = true;
+            bgmStep = 0;
+            scheduleNextBGMNote();
+        }
+
+        function stopBGM() {
+            bgmPlaying = false;
+            if (bgmTimer) {
+                clearTimeout(bgmTimer);
+                bgmTimer = null;
+            }
+        }
+
+        function scheduleNextBGMNote() {
+            if (!bgmPlaying || !bgmEnabled) return;
+            const note = BGM_MELODY[bgmStep % BGM_MELODY.length];
+            const tempoStepMs = 350;
+
+            if (note.f > 0 && audioCtx && bgmGainNode) {
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const noteEnv = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(note.f, now);
+
+                noteEnv.gain.setValueAtTime(0.001, now);
+                noteEnv.gain.linearRampToValueAtTime(0.75, now + 0.02);
+                noteEnv.gain.exponentialRampToValueAtTime(0.001, now + note.d * 0.95);
+
+                osc.connect(noteEnv);
+                noteEnv.connect(bgmGainNode);
+                osc.start(now);
+                osc.stop(now + note.d);
+            }
+
+            bgmStep++;
+            bgmTimer = setTimeout(scheduleNextBGMNote, tempoStepMs);
+        }
+
+        // Mengecilkan musik latar saat narator berbicara agar suara sangat jernih
+        function duckBGM(isSpeaking) {
+            if (!audioCtx || !bgmGainNode) return;
+            const targetVol = isSpeaking ? 0.018 : 0.08;
+            bgmGainNode.gain.cancelScheduledValues(audioCtx.currentTime);
+            bgmGainNode.gain.linearRampToValueAtTime(targetVol, audioCtx.currentTime + 0.18);
+        }
+
+        function toggleBGM() {
+            initAudio();
+            bgmEnabled = !bgmEnabled;
+            const icon = document.getElementById('bgm-icon');
+            const label = document.getElementById('bgm-label');
+            const btn = document.getElementById('btn-toggle-bgm');
+
+            if (bgmEnabled) {
+                icon.textContent = '🎵';
+                label.textContent = 'Musik: ON';
+                btn.classList.remove('opacity-60');
+                startBGM();
+                playPopSound();
+            } else {
+                icon.textContent = '🔇';
+                label.textContent = 'Musik: OFF';
+                btn.classList.add('opacity-60');
+                stopBGM();
+            }
+        }
+
+        function toggleVoice() {
+            initAudio();
+            voiceEnabled = !voiceEnabled;
+            const icon = document.getElementById('voice-icon');
+            const label = document.getElementById('voice-label');
+            const btn = document.getElementById('btn-toggle-voice');
+
+            if (voiceEnabled) {
+                icon.textContent = '🗣️';
+                label.textContent = 'Suara: ON';
+                btn.classList.remove('opacity-60');
+                playPopSound();
+                if (currentInstructionText) speakText(currentInstructionText);
+            } else {
+                icon.textContent = '🤐';
+                label.textContent = 'Suara: OFF';
+                btn.classList.add('opacity-60');
+                cancelSpeech();
+            }
+        }
+
+        function playPopSound() {
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.12);
+            gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.12);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.12);
+        }
+
+        function playSuccessSound() {
+            initAudio();
+            const notes = [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach((freq, idx) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                const startTime = audioCtx.currentTime + idx * 0.085;
+                osc.frequency.setValueAtTime(freq, startTime);
+                gain.gain.setValueAtTime(0.26, startTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.3);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(startTime);
+                osc.stop(startTime + 0.3);
+            });
+        }
+
+        function playGentleBounceSound() {
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(320, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(210, audioCtx.currentTime + 0.18);
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.18);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.18);
+        }
+
+        function playVictoryFanfare() {
+            initAudio();
+            const melody = [
+                { f: 523.25, t: 0, d: 0.15 },
+                { f: 659.25, t: 0.15, d: 0.15 },
+                { f: 783.99, t: 0.3, d: 0.15 },
+                { f: 1046.50, t: 0.45, d: 0.4 },
+                { f: 783.99, t: 0.85, d: 0.15 },
+                { f: 1046.50, t: 1.05, d: 0.6 }
+            ];
+            melody.forEach(note => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                const st = audioCtx.currentTime + note.t;
+                osc.frequency.setValueAtTime(note.f, st);
+                gain.gain.setValueAtTime(0.28, st);
+                gain.gain.exponentialRampToValueAtTime(0.01, st + note.d);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(st);
+                osc.stop(st + note.d);
+            });
+        }
+
+        /* =========================================================================
+           2. SISTEM SUARA NARASI BAHASA INDONESIA JELAS & TIDAK KEBARATAN
+           ========================================================================= */
+        let preferredIndoVoice = null;
+        let hasNativeIndonesianVoice = false;
+        let currentInstructionText = "";
+        let speechSessionId = 0;
+
+        // Pencarian ketat suara Bahasa Indonesia (id-ID / Indonesia / Gadis / Ardi / Damayanti)
+        function findBestIndonesianVoice() {
+            if (!('speechSynthesis' in window)) return null;
+            const voices = window.speechSynthesis.getVoices();
+            if (!voices || voices.length === 0) return null;
+
+            const isIndoMatch = (v) => {
+                const lang = (v.lang || '').toLowerCase().replace('_', '-');
+                const name = (v.name || '').toLowerCase();
+                return (
+                    lang === 'id-id' ||
+                    lang.startsWith('id-') ||
+                    lang === 'id' ||
+                    name.includes('indonesia') ||
+                    name.includes('gadis') ||
+                    name.includes('ardi') ||
+                    name.includes('damayanti')
+                );
+            };
+
+            const idVoices = voices.filter(isIndoMatch);
+
+            if (idVoices.length > 0) {
+                hasNativeIndonesianVoice = true;
+                // Urutan prioritas suara Bahasa Indonesia paling jernih
+                const chosen =
+                    idVoices.find(v => v.name.toLowerCase().includes('google bahasa indonesia')) ||
+                    idVoices.find(v => v.name.toLowerCase().includes('microsoft gadis')) ||
+                    idVoices.find(v => v.name.toLowerCase().includes('gadis')) ||
+                    idVoices.find(v => v.name.toLowerCase().includes('damayanti')) ||
+                    idVoices.find(v => v.name.toLowerCase().includes('microsoft ardi')) ||
+                    idVoices.find(v => v.name.toLowerCase().includes('indonesia')) ||
+                    idVoices[0];
+
+                preferredIndoVoice = chosen;
+                updateVoiceStatusUI(true, chosen.name);
+                return chosen;
+            } else {
+                hasNativeIndonesianVoice = false;
+                updateVoiceStatusUI(false, '');
+                return null;
+            }
+        }
+
+        function updateVoiceStatusUI(found, voiceName) {
+            const hintEl = document.getElementById('voice-status-hint');
+            if (!hintEl) return;
+            if (found) {
+                hintEl.innerHTML = `🔊 Suara Narasi Bahasa Indonesia Siap (<span class="text-emerald-600 font-bold">${voiceName}</span>)`;
+            } else {
+                hintEl.innerHTML = `ℹ️ Tips: Aktifkan suara <strong>Bahasa Indonesia</strong> di pengaturan browser/HP untuk pelafalan paling jelas.`;
+            }
+        }
+
+        // Polling asinkron saat halaman dimuat agar suara id-ID pasti tertangkap
+        if ('speechSynthesis' in window) {
+            findBestIndonesianVoice();
+            window.speechSynthesis.onvoiceschanged = () => {
+                findBestIndonesianVoice();
+            };
+            let retryCount = 0;
+            const voicePoll = setInterval(() => {
+                retryCount++;
+                const v = findBestIndonesianVoice();
+                if (v || retryCount >= 15) {
+                    clearInterval(voicePoll);
+                }
+            }, 300);
+        }
+
+        function cancelSpeech() {
+            speechSessionId++;
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+            duckBGM(false);
+        }
+
+        // Normalisasi teks fonetik Bahasa Indonesia baku & pemecahan jeda antar frasa
+        function prepareIndonesianPhrases(text) {
+            // Hapus emoji dan ganti istilah asing ke ejaan Indonesia yang mudah diucapkan TTS
+            let clean = text
+                .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+                .replace(/\bGeoKids\b/gi, 'Geo Kids')
+                .replace(/\bLevel\b/gi, 'Tahap')
+                .replace(/\bPizza\b/gi, 'Piza')
+                .replace(/\s+/g, ' ')
+                .trim();
+
+            // Pecah kalimat berdasarkan tanda titik, tanda seru, tanda tanya, atau koma panjang
+            const chunks = clean.match(/[^.!?,]+[.!?,]+|[^.!?,]+$/g) || [clean];
+            return chunks.map(c => c.trim()).filter(Boolean);
+        }
+
+        function speakText(text) {
+            currentInstructionText = text;
+            cancelSpeech();
+
+            if (!voiceEnabled || !('speechSynthesis' in window)) return;
+
+            // Pastikan suara Indonesia sudah terdeteksi
+            if (!preferredIndoVoice) {
+                findBestIndonesianVoice();
+            }
+
+            const phrases = prepareIndonesianPhrases(text);
+            const mySession = speechSessionId;
+            duckBGM(true);
+
+            let idx = 0;
+            function speakNextChunk() {
+                if (mySession !== speechSessionId || idx >= phrases.length) {
+                    if (mySession === speechSessionId) {
+                        duckBGM(false);
+                    }
+                    return;
+                }
+
+                const phrase = phrases[idx];
+                const utterance = new SpeechSynthesisUtterance(phrase);
+
+                // Paksa locale id-ID agar mesin TTS menggunakan aturan fonetik Bahasa Indonesia
+                utterance.lang = 'id-ID';
+                if (preferredIndoVoice) {
+                    utterance.voice = preferredIndoVoice;
+                }
+
+                // Tempo 0.88 & pitch 1.08 agar artikulasi tiap suku kata jelas, ramah anak, dan tidak terdistorsi
+                utterance.rate = 0.88;
+                utterance.pitch = phrase.endsWith('?') ? 1.12 : 1.08;
+                utterance.volume = 1.0;
+
+                utterance.onend = () => {
+                    idx++;
+                    if (mySession === speechSessionId) {
+                        const pauseMs = phrase.endsWith(',') ? 120 : 220;
+                        setTimeout(speakNextChunk, pauseMs);
+                    }
+                };
+
+                utterance.onerror = () => {
+                    if (mySession === speechSessionId) {
+                        duckBGM(false);
+                    }
+                };
+
+                window.speechSynthesis.speak(utterance);
+            }
+
+            speakNextChunk();
+        }
+
+        function repeatInstruction() {
+            playPopSound();
+            if (!voiceEnabled) {
+                toggleVoice();
+                return;
+            }
+            if (currentInstructionText) {
+                speakText(currentInstructionText);
+            }
+        }
+
+        /* =========================================================================
+           3. ASET VISUAL SVG KARTUN & OBJEK SEHARI-HARI LENGKAP
+           ========================================================================= */
+        const SHAPE_SVGS = {
+            circle: `
+                <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
+                    <circle cx="50" cy="50" r="44" fill="#FFD43B" stroke="#F59F00" stroke-width="6"/>
+                    <circle cx="36" cy="44" r="4.5" fill="#212529"/>
+                    <circle cx="64" cy="44" r="4.5" fill="#212529"/>
+                    <path d="M 38 58 Q 50 70 62 58" stroke="#212529" stroke-width="5" fill="none" stroke-linecap="round"/>
+                    <circle cx="28" cy="52" r="4" fill="#FF8787" opacity="0.7"/>
+                    <circle cx="72" cy="52" r="4" fill="#FF8787" opacity="0.7"/>
+                </svg>`,
+            triangle: `
+                <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
+                    <polygon points="50,10 92,86 8,86" fill="#FF6B6B" stroke="#E03131" stroke-width="6" stroke-linejoin="round"/>
+                    <circle cx="40" cy="58" r="4" fill="#212529"/>
+                    <circle cx="60" cy="58" r="4" fill="#212529"/>
+                    <path d="M 42 70 Q 50 78 58 70" stroke="#212529" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+                </svg>`,
+            square: `
+                <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
+                    <rect x="12" y="12" width="76" height="76" rx="14" fill="#4DABF7" stroke="#1971C2" stroke-width="6"/>
+                    <circle cx="38" cy="46" r="4.5" fill="#212529"/>
+                    <circle cx="62" cy="46" r="4.5" fill="#212529"/>
+                    <path d="M 40 60 Q 50 70 60 60" stroke="#212529" stroke-width="5" fill="none" stroke-linecap="round"/>
+                </svg>`,
+            rectangle: `
+                <svg viewBox="0 0 140 100" class="w-full h-full drop-shadow-md">
+                    <rect x="8" y="16" width="124" height="68" rx="14" fill="#51CF66" stroke="#2B8A3E" stroke-width="6"/>
+                    <circle cx="52" cy="46" r="4.5" fill="#212529"/>
+                    <circle cx="88" cy="46" r="4.5" fill="#212529"/>
+                    <path d="M 58 60 Q 70 70 82 60" stroke="#212529" stroke-width="5" fill="none" stroke-linecap="round"/>
+                </svg>`
+        };
+
+        const OBJECT_SVGS = {
+            wheel: `
+                <svg viewBox="0 0 120 120" class="w-full h-full">
+                    <circle cx="60" cy="60" r="50" fill="#343A40" stroke="#212529" stroke-width="6"/>
+                    <circle cx="60" cy="60" r="28" fill="#CED4DA" stroke="#868E96" stroke-width="4"/>
+                    <circle cx="60" cy="60" r="10" fill="#495057"/>
+                    <line x1="60" y1="32" x2="60" y2="88" stroke="#868E96" stroke-width="4"/>
+                    <line x1="32" y1="60" x2="88" y2="60" stroke="#868E96" stroke-width="4"/>
+                </svg>`,
+            book: `
+                <svg viewBox="0 0 120 120" class="w-full h-full">
+                    <rect x="24" y="16" width="72" height="88" rx="8" fill="#4DABF7" stroke="#1864AB" stroke-width="5"/>
+                    <rect x="24" y="16" width="14" height="88" rx="4" fill="#1971C2"/>
+                    <rect x="46" y="32" width="38" height="22" rx="4" fill="#FFFFFF"/>
+                </svg>`,
+            roof: `
+                <svg viewBox="0 0 120 120" class="w-full h-full">
+                    <polygon points="60,20 110,92 10,92" fill="#FA5252" stroke="#C92A2A" stroke-width="6" stroke-linejoin="round"/>
+                    <line x1="38" y1="54" x2="82" y2="54" stroke="#FFC9C9" stroke-width="4" stroke-linecap="round"/>
+                    <line x1="25" y1="73" x2="95" y2="73" stroke="#FFC9C9" stroke-width="4" stroke-linecap="round"/>
+                </svg>`,
+            clock: `
+                <svg viewBox="0 0 120 120" class="w-full h-full">
+                    <circle cx="60" cy="60" r="48" fill="#FFFFFF" stroke="#FF922B" stroke-width="8"/>
+                    <circle cx="60" cy="60" r="5" fill="#212529"/>
+                    <line x1="60" y1="60" x2="60" y2="30" stroke="#212529" stroke-width="5" stroke-linecap="round"/>
+                    <line x1="60" y1="60" x2="82" y2="60" stroke="#FA5252" stroke-width="5" stroke-linecap="round"/>
+                </svg>`,
+            door: `
+                <svg viewBox="0 0 120 120" class="w-full h-full">
+                    <rect x="32" y="12" width="56" height="96" rx="8" fill="#D9480F" stroke="#7F2A08" stroke-width="5"/>
+                    <rect x="42" y="24" width="36" height="30" rx="4" fill="#FFA94D"/>
+                    <circle cx="76" cy="64" r="5" fill="#FFD43B"/>
+                </svg>`,
+            window: `
+                <svg viewBox="0 0 120 120" class="w-full h-full">
+                    <rect x="20" y="20" width="80" height="80" rx="10" fill="#74C0FC" stroke="#1C7ED6" stroke-width="6"/>
+                    <line x1="60" y1="20" x2="60" y2="100" stroke="#1C7ED6" stroke-width="6"/>
+                    <line x1="20" y1="60" x2="100" y2="60" stroke="#1C7ED6" stroke-width="6"/>
+                    <line x1="32" y1="32" x2="46" y2="46" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+                </svg>`,
+            pizza: `
+                <svg viewBox="0 0 120 120" class="w-full h-full">
+                    <polygon points="60,16 102,96 18,96" fill="#FFE066" stroke="#F59F00" stroke-width="5" stroke-linejoin="round"/>
+                    <path d="M 18 96 Q 60 108 102 96" stroke="#D9480F" stroke-width="10" fill="none" stroke-linecap="round"/>
+                    <circle cx="60" cy="52" r="7" fill="#FA5252"/>
+                    <circle cx="46" cy="76" r="7" fill="#FA5252"/>
+                    <circle cx="74" cy="76" r="7" fill="#FA5252"/>
+                </svg>`,
+            pillow: `
+                <svg viewBox="0 0 120 120" class="w-full h-full">
+                    <rect x="18" y="18" width="84" height="84" rx="16" fill="#B197FC" stroke="#6741D9" stroke-width="6"/>
+                    <rect x="32" y="32" width="56" height="56" rx="10" fill="#D0BFFF" stroke="#7950F2" stroke-width="3" stroke-dasharray="6,4"/>
+                    <circle cx="60" cy="60" r="8" fill="#FFD43B"/>
+                </svg>`,
+            whiteboard: `
+                <svg viewBox="0 0 120 120" class="w-full h-full">
+                    <rect x="10" y="24" width="100" height="66" rx="8" fill="#FFFFFF" stroke="#2B8A3E" stroke-width="6"/>
+                    <rect x="18" y="32" width="84" height="50" rx="4" fill="#2F9E44"/>
+                    <line x1="30" y1="50" x2="72" y2="50" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+                    <line x1="30" y1="64" x2="55" y2="64" stroke="#FFE066" stroke-width="4" stroke-linecap="round"/>
+                    <rect x="44" y="90" width="32" height="8" rx="3" fill="#868E96"/>
+                </svg>`,
+            donut: `
+                <svg viewBox="0 0 120 120" class="w-full h-full">
+                    <circle cx="60" cy="60" r="46" fill="#F783AC" stroke="#D6336C" stroke-width="5"/>
+                    <circle cx="60" cy="60" r="16" fill="#FFFFFF" stroke="#D6336C" stroke-width="4"/>
+                    <line x1="36" y1="38" x2="44" y2="42" stroke="#FFD43B" stroke-width="5" stroke-linecap="round"/>
+                    <line x1="78" y1="36" x2="84" y2="44" stroke="#4DABF7" stroke-width="5" stroke-linecap="round"/>
+                    <line x1="74" y1="82" x2="82" y2="76" stroke="#51CF66" stroke-width="5" stroke-linecap="round"/>
+                </svg>`,
+            partyHat: `
+                <svg viewBox="0 0 120 120" class="w-full h-full">
+                    <polygon points="60,22 98,102 22,102" fill="#FF922B" stroke="#D9480F" stroke-width="5" stroke-linejoin="round"/>
+                    <circle cx="60" cy="18" r="10" fill="#FFD43B" stroke="#F59F00" stroke-width="3"/>
+                    <circle cx="52" cy="64" r="6" fill="#4DABF7"/>
+                    <circle cx="70" cy="82" r="6" fill="#51CF66"/>
+                    <circle cx="44" cy="86" r="6" fill="#FF6B6B"/>
+                </svg>`,
+            kite: `
+                <svg viewBox="0 0 120 120" class="w-full h-full">
+                    <polygon points="60,12 100,52 60,96 20,52" fill="#9775FA" stroke="#5F3DC4" stroke-width="5" stroke-linejoin="round"/>
+                    <line x1="60" y1="12" x2="60" y2="96" stroke="#5F3DC4" stroke-width="4"/>
+                    <line x1="20" y1="52" x2="100" y2="52" stroke="#5F3DC4" stroke-width="4"/>
+                </svg>`,
+            giftBox: `
+                <svg viewBox="0 0 120 120" class="w-full h-full">
+                    <rect x="22" y="34" width="76" height="68" rx="8" fill="#FF6B6B" stroke="#C92A2A" stroke-width="5"/>
+                    <rect x="52" y="34" width="16" height="68" fill="#FFD43B"/>
+                    <rect x="22" y="60" width="76" height="16" fill="#FFD43B"/>
+                    <circle cx="48" cy="26" r="10" fill="none" stroke="#F59F00" stroke-width="5"/>
+                    <circle cx="72" cy="26" r="10" fill="none" stroke="#F59F00" stroke-width="5"/>
+                </svg>`,
+            shapeCircle: SHAPE_SVGS.circle,
+            shapeTriangle: SHAPE_SVGS.triangle,
+            shapeSquare: SHAPE_SVGS.square,
+            shapeRectangle: SHAPE_SVGS.rectangle
+        };
+
+        /* =========================================================================
+           4. DATA MATERI EDUKASI (4 BENTUK DASAR)
+           ========================================================================= */
+        const MATERIAL_DATA = [
+            {
+                key: 'circle',
+                name: 'Lingkaran',
+                badgeColor: 'bg-amber-100 text-amber-800',
+                borderColor: 'border-amber-400',
+                traits: 'Bulat penuh dan tidak punya sudut',
+                exampleKey: 'wheel',
+                exampleName: 'Roda Mobil',
+                narration: 'Ini adalah Lingkaran! Bentuknya bulat penuh seperti bola, dan tidak punya sudut. Contoh bendanya adalah roda mobil.'
+            },
+            {
+                key: 'triangle',
+                name: 'Segitiga',
+                badgeColor: 'bg-rose-100 text-rose-800',
+                borderColor: 'border-rose-400',
+                traits: 'Punya 3 sisi dan 3 sudut lancip',
+                exampleKey: 'roof',
+                exampleName: 'Atap Rumah',
+                narration: 'Ini adalah Segitiga! Segitiga punya tiga sisi dan tiga sudut yang lancip. Contoh bendanya adalah atap rumah.'
+            },
+            {
+                key: 'square',
+                name: 'Persegi',
+                badgeColor: 'bg-sky-100 text-sky-800',
+                borderColor: 'border-sky-400',
+                traits: 'Punya 4 sisi sama panjang dan 4 sudut',
+                exampleKey: 'window',
+                exampleName: 'Jendela Rumah',
+                narration: 'Ini adalah Persegi! Keempat sisinya sama panjang, dan punya empat sudut. Contoh bendanya adalah jendela rumah.'
+            },
+            {
+                key: 'rectangle',
+                name: 'Persegi Panjang',
+                badgeColor: 'bg-emerald-100 text-emerald-800',
+                borderColor: 'border-emerald-400',
+                traits: 'Punya 4 sisi memanjang dan 4 sudut',
+                exampleKey: 'door',
+                exampleName: 'Pintu Rumah',
+                narration: 'Ini adalah Persegi Panjang! Bentuknya memanjang dengan empat sisi dan empat sudut. Contoh bendanya adalah pintu rumah.'
+            }
+        ];
+
+        /* =========================================================================
+           5. KONFIGURASI LENGKAP 20 LEVEL DENGAN 4 TINGKATAN SOAL BERTAHAP
+           ========================================================================= */
+        const TIER_INFO = [
+            {
+                tier: 1,
+                title: 'Tingkat 1: Pengenalan Dasar (Tahap 1–5)',
+                subtitle: 'Mencocokkan 1 bentuk dasar dengan 1 benda nyata',
+                badgeColor: 'bg-emerald-500 text-white',
+                cardBg: 'border-emerald-400'
+            },
+            {
+                tier: 2,
+                title: 'Tingkat 2: Benda Sehari-hari (Tahap 6–10)',
+                subtitle: 'Menemukan bentuk di antara 3 sampai 4 pilihan benda',
+                badgeColor: 'bg-sky-500 text-white',
+                cardBg: 'border-sky-400'
+            },
+            {
+                tier: 3,
+                title: 'Tingkat 3: Misi Ganda & Tebak Ciri (Tahap 11–15)',
+                subtitle: 'Memasang 2–3 bentuk sekaligus & menebak ciri bentuk',
+                badgeColor: 'bg-amber-500 text-amber-950',
+                cardBg: 'border-amber-400'
+            },
+            {
+                tier: 4,
+                title: 'Tingkat 4: Tantangan Ahli GeoKids (Tahap 16–20)',
+                subtitle: 'Merakit kereta, roket, robot, rumah, hingga misi juara!',
+                badgeColor: 'bg-rose-500 text-white',
+                cardBg: 'border-rose-400'
+            }
+        ];
+
+        const LEVELS_CONFIG = [
+            // --- TINGKAT 1 (TAHAP 1 - 5): PENGENALAN DASAR (2-3 PILIHAN) ---
+            {
+                id: 1, tier: 1, type: 'quiz', shortTitle: 'Lingkaran',
+                shapeKey: 'circle', badgeText: 'Bentuk: Lingkaran',
+                instruction: 'Ayo pilih benda yang berbentuk Lingkaran!',
+                voiceInstruction: 'Tahap satu! Ini adalah bentuk Lingkaran. Ayo sentuh benda yang berbentuk lingkaran!',
+                successMsg: 'Roda mobil berbentuk Lingkaran!',
+                options: [
+                    { id: 'wheel', label: 'Roda Mobil', isCorrect: true },
+                    { id: 'book', label: 'Buku', isCorrect: false }
+                ]
+            },
+            {
+                id: 2, tier: 1, type: 'quiz', shortTitle: 'Segitiga',
+                shapeKey: 'triangle', badgeText: 'Bentuk: Segitiga',
+                instruction: 'Benda manakah yang berbentuk Segitiga?',
+                voiceInstruction: 'Tahap dua! Ini adalah bentuk Segitiga. Benda mana yang berbentuk segitiga?',
+                successMsg: 'Atap rumah berbentuk Segitiga!',
+                options: [
+                    { id: 'door', label: 'Pintu', isCorrect: false },
+                    { id: 'roof', label: 'Atap Rumah', isCorrect: true }
+                ]
+            },
+            {
+                id: 3, tier: 1, type: 'quiz', shortTitle: 'Persegi',
+                shapeKey: 'square', badgeText: 'Bentuk: Persegi',
+                instruction: 'Ayo pilih benda yang berbentuk Persegi!',
+                voiceInstruction: 'Tahap tiga! Ini adalah bentuk Persegi. Ayo sentuh benda yang berbentuk persegi!',
+                successMsg: 'Jendela rumah berbentuk Persegi!',
+                options: [
+                    { id: 'window', label: 'Jendela Rumah', isCorrect: true },
+                    { id: 'wheel', label: 'Roda', isCorrect: false }
+                ]
+            },
+            {
+                id: 4, tier: 1, type: 'quiz', shortTitle: 'Persegi Panjang',
+                shapeKey: 'rectangle', badgeText: 'Bentuk: Persegi Panjang',
+                instruction: 'Benda manakah yang berbentuk Persegi Panjang?',
+                voiceInstruction: 'Tahap empat! Ini adalah bentuk Persegi Panjang. Benda mana yang berbentuk persegi panjang?',
+                successMsg: 'Pintu rumah berbentuk Persegi Panjang!',
+                options: [
+                    { id: 'roof', label: 'Atap Rumah', isCorrect: false },
+                    { id: 'door', label: 'Pintu Rumah', isCorrect: true }
+                ]
+            },
+            {
+                id: 5, tier: 1, type: 'quiz', shortTitle: 'Jam Bulat',
+                shapeKey: 'circle', badgeText: 'Bentuk: Lingkaran',
+                instruction: 'Cari jam dinding yang berbentuk Lingkaran!',
+                voiceInstruction: 'Tahap lima! Ayo cari jam dinding yang berbentuk lingkaran di antara tiga benda ini!',
+                successMsg: 'Jam dinding ini berbentuk Lingkaran!',
+                options: [
+                    { id: 'book', label: 'Buku Tulis', isCorrect: false },
+                    { id: 'clock', label: 'Jam Dinding', isCorrect: true },
+                    { id: 'roof', label: 'Atap Rumah', isCorrect: false }
+                ]
+            },
+
+            // --- TINGKAT 2 (TAHAP 6 - 10): BENDA SEHARI-HARI (3-4 PILIHAN) ---
+            {
+                id: 6, tier: 2, type: 'quiz', shortTitle: 'Potongan Piza',
+                shapeKey: 'triangle', badgeText: 'Bentuk: Segitiga',
+                instruction: 'Makanan manakah yang berbentuk Segitiga?',
+                voiceInstruction: 'Tahap enam! Makanan manakah yang berbentuk segitiga? Ayo pilih!',
+                successMsg: 'Potongan piza berbentuk Segitiga!',
+                options: [
+                    { id: 'donut', label: 'Donat', isCorrect: false },
+                    { id: 'pizza', label: 'Potongan Piza', isCorrect: true },
+                    { id: 'pillow', label: 'Bantal Kotak', isCorrect: false }
+                ]
+            },
+            {
+                id: 7, tier: 2, type: 'quiz', shortTitle: 'Bantal Sofa',
+                shapeKey: 'square', badgeText: 'Bentuk: Persegi',
+                instruction: 'Cari bantal empuk yang berbentuk Persegi!',
+                voiceInstruction: 'Tahap tujuh! Ayo cari bantal empuk yang berbentuk persegi!',
+                successMsg: 'Bantal sofa ini berbentuk Persegi!',
+                options: [
+                    { id: 'pillow', label: 'Bantal Sofa', isCorrect: true },
+                    { id: 'partyHat', label: 'Topi Ulang Tahun', isCorrect: false },
+                    { id: 'clock', label: 'Jam Dinding', isCorrect: false }
+                ]
+            },
+            {
+                id: 8, tier: 2, type: 'quiz', shortTitle: 'Papan Tulis',
+                shapeKey: 'rectangle', badgeText: 'Bentuk: Persegi Panjang',
+                instruction: 'Benda di kelas manakah yang berbentuk Persegi Panjang?',
+                voiceInstruction: 'Tahap delapan! Benda di kelas manakah yang berbentuk persegi panjang?',
+                successMsg: 'Papan tulis berbentuk Persegi Panjang!',
+                options: [
+                    { id: 'wheel', label: 'Roda', isCorrect: false },
+                    { id: 'pizza', label: 'Potongan Piza', isCorrect: false },
+                    { id: 'whiteboard', label: 'Papan Tulis', isCorrect: true }
+                ]
+            },
+            {
+                id: 9, tier: 2, type: 'quiz', shortTitle: 'Donat Manis',
+                shapeKey: 'circle', badgeText: 'Bentuk: Lingkaran',
+                instruction: 'Pilih kue yang berbentuk Lingkaran di antara 4 benda!',
+                voiceInstruction: 'Tahap sembilan! Sekarang ada empat pilihan. Ayo pilih kue yang berbentuk lingkaran!',
+                successMsg: 'Donat manis berbentuk Lingkaran!',
+                options: [
+                    { id: 'giftBox', label: 'Kotak Kado', isCorrect: false },
+                    { id: 'donut', label: 'Donat Manis', isCorrect: true },
+                    { id: 'partyHat', label: 'Topi Pesta', isCorrect: false },
+                    { id: 'whiteboard', label: 'Papan Tulis', isCorrect: false }
+                ]
+            },
+            {
+                id: 10, tier: 2, type: 'quiz', shortTitle: 'Topi Pesta',
+                shapeKey: 'triangle', badgeText: 'Bentuk: Segitiga',
+                instruction: 'Benda manakah yang berbentuk Segitiga di antara 4 benda?',
+                voiceInstruction: 'Tahap sepuluh! Benda manakah yang berbentuk segitiga di antara empat pilihan ini?',
+                successMsg: 'Topi ulang tahun berbentuk Segitiga!',
+                options: [
+                    { id: 'door', label: 'Pintu', isCorrect: false },
+                    { id: 'pillow', label: 'Bantal', isCorrect: false },
+                    { id: 'partyHat', label: 'Topi Ulang Tahun', isCorrect: true },
+                    { id: 'donut', label: 'Donat', isCorrect: false }
+                ]
+            },
+
+            // --- TINGKAT 3 (TAHAP 11 - 15): MISI GANDA & TEBAK CIRI BENTUK ---
+            {
+                id: 11, tier: 3, type: 'assembly', shortTitle: 'Truk Barang',
+                title: '🚚 Tahap 11: Lengkapi Truk Barang!',
+                voiceInstruction: 'Tahap sebelas! Ayo pasang dua bentuk ini untuk melengkapi truk barang!',
+                successMsg: 'Truk barang sudah lengkap dan siap jalan!',
+                requiredShapes: ['rectangle', 'circle'],
+                slots: [
+                    {
+                        shape: 'rectangle',
+                        emptySvg: `<rect x="170" y="120" width="220" height="120" rx="12" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="5" stroke-dasharray="10,8"/><text x="280" y="186" text-anchor="middle" fill="#868E96" font-size="20" font-weight="bold">Badan Truk (?)</text>`,
+                        filledSvg: `<rect x="170" y="120" width="220" height="120" rx="12" fill="#51CF66" stroke="#2B8A3E" stroke-width="6"/><rect x="190" y="140" width="180" height="80" rx="8" fill="#8CE99A"/>`,
+                        matchVoice: 'Bagus! Bak truk berbentuk Persegi Panjang!'
+                    },
+                    {
+                        shape: 'circle',
+                        emptySvg: `<circle cx="455" cy="245" r="40" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="5" stroke-dasharray="8,6"/><text x="455" y="251" text-anchor="middle" fill="#868E96" font-size="18" font-weight="bold">?</text>`,
+                        filledSvg: `<circle cx="455" cy="245" r="40" fill="#FFD43B" stroke="#F59F00" stroke-width="6"/><circle cx="455" cy="245" r="18" fill="#FFF9DB"/>`,
+                        matchVoice: 'Pintar! Roda truk berbentuk Lingkaran!'
+                    }
+                ],
+                baseSvg: `
+                    <rect x="0" y="285" width="700" height="65" fill="#868E96"/>
+                    <line x1="0" y1="318" x2="700" y2="318" stroke="#FFFFFF" stroke-width="5" stroke-dasharray="25,20"/>
+                    <path d="M 395 145 L 475 145 L 510 190 L 510 240 L 395 240 Z" fill="#FF6B6B" stroke="#C92A2A" stroke-width="5" stroke-linejoin="round"/>
+                    <rect x="415" y="160" width="52" height="35" rx="6" fill="#D0EBFF"/>
+                    <circle cx="240" cy="245" r="40" fill="#343A40" stroke="#212529" stroke-width="5"/>
+                    <circle cx="240" cy="245" r="18" fill="#CED4DA"/>
+                `
+            },
+            {
+                id: 12, tier: 3, type: 'assembly', shortTitle: 'Perahu Layar',
+                title: '⛵ Tahap 12: Rakit Perahu Layar!',
+                voiceInstruction: 'Tahap dua belas! Ayo pasang layar segitiga dan badan perahu persegi panjang!',
+                successMsg: 'Perahu layar siap berlayar di laut biru!',
+                requiredShapes: ['triangle', 'rectangle'],
+                slots: [
+                    {
+                        shape: 'triangle',
+                        emptySvg: `<polygon points="350,45 455,185 245,185" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="5" stroke-dasharray="10,8" stroke-linejoin="round"/><text x="350" y="145" text-anchor="middle" fill="#868E96" font-size="18" font-weight="bold">Layar (?)</text>`,
+                        filledSvg: `<polygon points="350,45 455,185 245,185" fill="#FF6B6B" stroke="#C92A2A" stroke-width="6" stroke-linejoin="round"/><line x1="350" y1="45" x2="350" y2="185" stroke="#FFC9C9" stroke-width="4"/>`,
+                        matchVoice: 'Hebat! Layar perahu berbentuk Segitiga!'
+                    },
+                    {
+                        shape: 'rectangle',
+                        emptySvg: `<rect x="210" y="200" width="280" height="65" rx="14" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="5" stroke-dasharray="10,8"/><text x="350" y="238" text-anchor="middle" fill="#868E96" font-size="18" font-weight="bold">Badan Perahu (?)</text>`,
+                        filledSvg: `<rect x="210" y="200" width="280" height="65" rx="14" fill="#51CF66" stroke="#2B8A3E" stroke-width="6"/><circle cx="265" cy="232" r="10" fill="#FFF9DB"/><circle cx="350" cy="232" r="10" fill="#FFF9DB"/><circle cx="435" cy="232" r="10" fill="#FFF9DB"/>`,
+                        matchVoice: 'Bagus! Badan perahu berbentuk Persegi Panjang!'
+                    }
+                ],
+                baseSvg: `
+                    <rect x="0" y="255" width="700" height="95" fill="#339AF0"/>
+                    <path d="M 0 265 Q 85 245 175 265 T 350 265 T 525 265 T 700 265" fill="none" stroke="#A5D8FF" stroke-width="6"/>
+                    <line x1="350" y1="40" x2="350" y2="200" stroke="#862E08" stroke-width="8" stroke-linecap="round"/>
+                `
+            },
+            {
+                id: 13, tier: 3, type: 'assembly', shortTitle: 'Pondok Mini',
+                title: '🏠 Tahap 13: Bangun Pondok Mini!',
+                voiceInstruction: 'Tahap tiga belas! Pasangkan tiga bentuk untuk membangun pondok mini yang cantik!',
+                successMsg: 'Pondok mini sudah berdiri megah!',
+                requiredShapes: ['triangle', 'square', 'rectangle'],
+                slots: [
+                    {
+                        shape: 'triangle',
+                        emptySvg: `<polygon points="350,40 485,135 215,135" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="5" stroke-dasharray="10,8" stroke-linejoin="round"/><text x="350" y="105" text-anchor="middle" fill="#868E96" font-size="18" font-weight="bold">Atap (?)</text>`,
+                        filledSvg: `<polygon points="350,40 485,135 215,135" fill="#FF6B6B" stroke="#C92A2A" stroke-width="6" stroke-linejoin="round"/>`,
+                        matchVoice: 'Atap pondok berbentuk Segitiga!'
+                    },
+                    {
+                        shape: 'square',
+                        emptySvg: `<rect x="255" y="170" width="72" height="72" rx="8" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="5" stroke-dasharray="8,6"/><text x="291" y="212" text-anchor="middle" fill="#868E96" font-size="18" font-weight="bold">?</text>`,
+                        filledSvg: `<rect x="255" y="170" width="72" height="72" rx="8" fill="#4DABF7" stroke="#1864AB" stroke-width="5"/><line x1="291" y1="170" x2="291" y2="242" stroke="#1864AB" stroke-width="4"/><line x1="255" y1="206" x2="327" y2="206" stroke="#1864AB" stroke-width="4"/>`,
+                        matchVoice: 'Jendela berbentuk Persegi!'
+                    },
+                    {
+                        shape: 'rectangle',
+                        emptySvg: `<rect x="365" y="170" width="68" height="120" rx="8" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="5" stroke-dasharray="8,6"/><text x="399" y="235" text-anchor="middle" fill="#868E96" font-size="18" font-weight="bold">?</text>`,
+                        filledSvg: `<rect x="365" y="170" width="68" height="120" rx="8" fill="#51CF66" stroke="#2B8A3E" stroke-width="5"/><circle cx="418" cy="230" r="6" fill="#FFD43B"/>`,
+                        matchVoice: 'Pintu berbentuk Persegi Panjang!'
+                    }
+                ],
+                baseSvg: `
+                    <rect x="0" y="290" width="700" height="60" fill="#51CF66"/>
+                    <rect x="230" y="135" width="240" height="155" rx="8" fill="#FFF3BF" stroke="#F59F00" stroke-width="5"/>
+                `
+            },
+            {
+                id: 14, tier: 3, type: 'quiz', shortTitle: 'Tebak 3 Sudut',
+                shapeKey: 'detective', badgeText: 'Tebak Ciri Bentuk',
+                instruction: '“Aku punya tiga sisi dan tiga sudut lancip. Siapakah aku?”',
+                voiceInstruction: 'Tahap empat belas! Dengarkan teka-tekinya. Aku punya tiga sisi dan tiga sudut lancip. Siapakah aku?',
+                successMsg: 'Benar! Segitiga punya tiga sisi dan tiga sudut lancip!',
+                options: [
+                    { id: 'shapeCircle', label: 'Lingkaran', isCorrect: false },
+                    { id: 'shapeTriangle', label: 'Segitiga', isCorrect: true },
+                    { id: 'shapeSquare', label: 'Persegi', isCorrect: false },
+                    { id: 'shapeRectangle', label: 'Persegi Panjang', isCorrect: false }
+                ]
+            },
+            {
+                id: 15, tier: 3, type: 'quiz', shortTitle: 'Tebak Bulat',
+                shapeKey: 'detective', badgeText: 'Tebak Ciri Bentuk',
+                instruction: '“Aku bulat penuh seperti bola dan tidak punya sudut. Siapakah aku?”',
+                voiceInstruction: 'Tahap lima belas! Dengarkan baik-baik. Aku bulat penuh seperti bola dan tidak punya sudut. Siapakah aku?',
+                successMsg: 'Tepat sekali! Lingkaran bulat penuh tanpa sudut!',
+                options: [
+                    { id: 'shapeSquare', label: 'Persegi', isCorrect: false },
+                    { id: 'shapeRectangle', label: 'Persegi Panjang', isCorrect: false },
+                    { id: 'shapeCircle', label: 'Lingkaran', isCorrect: true },
+                    { id: 'shapeTriangle', label: 'Segitiga', isCorrect: false }
+                ]
+            },
+
+            // --- TINGKAT 4 (TAHAP 16 - 20): TANTANGAN AHLI GEOKIDS ---
+            {
+                id: 16, tier: 4, type: 'assembly', shortTitle: 'Kereta Api',
+                title: '🚂 Tahap 16: Rakit Kereta Api Geometri!',
+                voiceInstruction: 'Tahap enam belas! Ayo rakit kereta api geometri dengan memasang ketiga bentuk ini!',
+                successMsg: 'Kereta api geometri siap berangkat! Tut tut!',
+                requiredShapes: ['triangle', 'square', 'circle'],
+                slots: [
+                    {
+                        shape: 'triangle',
+                        emptySvg: `<polygon points="465,65 505,130 425,130" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="5" stroke-dasharray="8,6" stroke-linejoin="round"/><text x="465" y="114" text-anchor="middle" fill="#868E96" font-size="16" font-weight="bold">?</text>`,
+                        filledSvg: `<polygon points="465,65 505,130 425,130" fill="#FF6B6B" stroke="#C92A2A" stroke-width="5" stroke-linejoin="round"/>`,
+                        matchVoice: 'Cerobong kereta berbentuk Segitiga!'
+                    },
+                    {
+                        shape: 'square',
+                        emptySvg: `<rect x="160" y="135" width="115" height="115" rx="10" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="5" stroke-dasharray="8,6"/><text x="217" y="198" text-anchor="middle" fill="#868E96" font-size="18" font-weight="bold">Gerbong (?)</text>`,
+                        filledSvg: `<rect x="160" y="135" width="115" height="115" rx="10" fill="#4DABF7" stroke="#1864AB" stroke-width="5"/><rect x="182" y="155" width="70" height="45" rx="6" fill="#D0EBFF"/>`,
+                        matchVoice: 'Gerbong kereta berbentuk Persegi!'
+                    },
+                    {
+                        shape: 'circle',
+                        emptySvg: `<circle cx="470" cy="255" r="36" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="5" stroke-dasharray="8,6"/><text x="470" y="261" text-anchor="middle" fill="#868E96" font-size="18" font-weight="bold">?</text>`,
+                        filledSvg: `<circle cx="470" cy="255" r="36" fill="#FFD43B" stroke="#F59F00" stroke-width="6"/><circle cx="470" cy="255" r="14" fill="#FFF9DB"/>`,
+                        matchVoice: 'Roda depan kereta berbentuk Lingkaran!'
+                    }
+                ],
+                baseSvg: `
+                    <rect x="0" y="292" width="700" height="58" fill="#51CF66"/>
+                    <line x1="0" y1="292" x2="700" y2="292" stroke="#495057" stroke-width="8"/>
+                    <line x1="275" y1="220" x2="310" y2="220" stroke="#495057" stroke-width="10"/>
+                    <rect x="310" y="130" width="205" height="120" rx="12" fill="#FF922B" stroke="#D9480F" stroke-width="5"/>
+                    <rect x="325" y="95" width="85" height="40" rx="8" fill="#FCC419" stroke="#E67700" stroke-width="4"/>
+                    <circle cx="215" cy="255" r="36" fill="#343A40" stroke="#212529" stroke-width="5"/>
+                    <circle cx="355" cy="255" r="36" fill="#343A40" stroke="#212529" stroke-width="5"/>
+                `
+            },
+            {
+                id: 17, tier: 4, type: 'assembly', shortTitle: 'Roket Angkasa',
+                title: '🚀 Tahap 17: Rakit Roket Luar Angkasa!',
+                voiceInstruction: 'Tahap tujuh belas! Ayo rakit roket luar angkasa untuk terbang ke bintang!',
+                successMsg: 'Roket luar angkasa siap meluncur! Wusss!',
+                requiredShapes: ['triangle', 'rectangle', 'circle'],
+                slots: [
+                    {
+                        shape: 'triangle',
+                        emptySvg: `<polygon points="350,25 415,105 285,105" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="5" stroke-dasharray="8,6" stroke-linejoin="round"/><text x="350" y="85" text-anchor="middle" fill="#868E96" font-size="18" font-weight="bold">?</text>`,
+                        filledSvg: `<polygon points="350,25 415,105 285,105" fill="#FF6B6B" stroke="#C92A2A" stroke-width="6" stroke-linejoin="round"/>`,
+                        matchVoice: 'Ujung roket berbentuk Segitiga!'
+                    },
+                    {
+                        shape: 'rectangle',
+                        emptySvg: `<rect x="295" y="105" width="110" height="165" rx="10" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="5" stroke-dasharray="8,6"/><text x="350" y="192" text-anchor="middle" fill="#868E96" font-size="18" font-weight="bold">Badan (?)</text>`,
+                        filledSvg: `<rect x="295" y="105" width="110" height="165" rx="10" fill="#51CF66" stroke="#2B8A3E" stroke-width="6"/>`,
+                        matchVoice: 'Badan roket berbentuk Persegi Panjang!'
+                    },
+                    {
+                        shape: 'circle',
+                        emptySvg: `<circle cx="350" cy="175" r="30" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="5" stroke-dasharray="8,6"/><text x="350" y="181" text-anchor="middle" fill="#868E96" font-size="18" font-weight="bold">?</text>`,
+                        filledSvg: `<circle cx="350" cy="175" r="30" fill="#FFD43B" stroke="#F59F00" stroke-width="6"/><circle cx="350" cy="175" r="18" fill="#D0EBFF"/>`,
+                        matchVoice: 'Jendela roket berbentuk Lingkaran!'
+                    }
+                ],
+                baseSvg: `
+                    <rect x="0" y="0" width="700" height="350" fill="#1C7ED6" opacity="0.22"/>
+                    <polygon points="295,215 245,270 295,270" fill="#FF922B" stroke="#D9480F" stroke-width="4" stroke-linejoin="round"/>
+                    <polygon points="405,215 455,270 405,270" fill="#FF922B" stroke="#D9480F" stroke-width="4" stroke-linejoin="round"/>
+                    <polygon points="325,270 375,270 350,325" fill="#FCC419"/>
+                    <text x="140" y="90" font-size="28">⭐</text>
+                    <text x="540" y="110" font-size="28">✨</text>
+                    <text x="170" y="230" font-size="24">🌙</text>
+                `
+            },
+            {
+                id: 18, tier: 4, type: 'assembly', shortTitle: 'Robot Pintar',
+                title: '🤖 Tahap 18: Rakit Robot Pintar!',
+                voiceInstruction: 'Tahap delapan belas! Pasangkan keempat bentuk untuk merakit robot pintar!',
+                successMsg: 'Robot pintar sudah menyala dan menyapamu!',
+                requiredShapes: ['triangle', 'square', 'rectangle', 'circle'],
+                slots: [
+                    {
+                        shape: 'triangle',
+                        emptySvg: `<polygon points="350,20 390,65 310,65" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="4" stroke-dasharray="6,5" stroke-linejoin="round"/><text x="350" y="55" text-anchor="middle" fill="#868E96" font-size="14" font-weight="bold">?</text>`,
+                        filledSvg: `<polygon points="350,20 390,65 310,65" fill="#FF6B6B" stroke="#C92A2A" stroke-width="5" stroke-linejoin="round"/>`,
+                        matchVoice: 'Topi robot berbentuk Segitiga!'
+                    },
+                    {
+                        shape: 'square',
+                        emptySvg: `<rect x="300" y="68" width="100" height="85" rx="12" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="5" stroke-dasharray="8,6"/><text x="350" y="116" text-anchor="middle" fill="#868E96" font-size="16" font-weight="bold">Kepala (?)</text>`,
+                        filledSvg: `<rect x="300" y="68" width="100" height="85" rx="12" fill="#4DABF7" stroke="#1864AB" stroke-width="5"/><circle cx="330" cy="102" r="9" fill="#FFFFFF"/><circle cx="370" cy="102" r="9" fill="#FFFFFF"/><circle cx="330" cy="102" r="4" fill="#212529"/><circle cx="370" cy="102" r="4" fill="#212529"/><rect x="330" y="126" width="40" height="10" rx="5" fill="#FFD43B"/>`,
+                        matchVoice: 'Kepala robot berbentuk Persegi!'
+                    },
+                    {
+                        shape: 'rectangle',
+                        emptySvg: `<rect x="280" y="162" width="140" height="115" rx="14" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="5" stroke-dasharray="8,6"/><text x="350" y="224" text-anchor="middle" fill="#868E96" font-size="16" font-weight="bold">Badan (?)</text>`,
+                        filledSvg: `<rect x="280" y="162" width="140" height="115" rx="14" fill="#51CF66" stroke="#2B8A3E" stroke-width="5"/>`,
+                        matchVoice: 'Badan robot berbentuk Persegi Panjang!'
+                    },
+                    {
+                        shape: 'circle',
+                        emptySvg: `<circle cx="350" cy="220" r="28" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="5" stroke-dasharray="6,5"/><text x="350" y="226" text-anchor="middle" fill="#868E96" font-size="16" font-weight="bold">?</text>`,
+                        filledSvg: `<circle cx="350" cy="220" r="28" fill="#FFD43B" stroke="#F59F00" stroke-width="5"/><circle cx="350" cy="220" r="12" fill="#FF6B6B"/>`,
+                        matchVoice: 'Tombol energi robot berbentuk Lingkaran!'
+                    }
+                ],
+                baseSvg: `
+                    <rect x="0" y="310" width="700" height="40" fill="#ADB5BD"/>
+                    <rect x="235" y="180" width="42" height="18" rx="8" fill="#868E96"/>
+                    <rect x="423" y="180" width="42" height="18" rx="8" fill="#868E96"/>
+                    <rect x="310" y="277" width="24" height="33" rx="6" fill="#495057"/>
+                    <rect x="366" y="277" width="24" height="33" rx="6" fill="#495057"/>
+                `
+            },
+            {
+                id: 19, tier: 4, type: 'assembly', shortTitle: 'Rumah & Taman',
+                title: '🏡 Tahap 19: Lengkapi Rumah & Matahari!',
+                voiceInstruction: 'Tahap sembilan belas! Pasangkan keempat bentuk untuk melengkapi rumah dan matahari cerah!',
+                successMsg: 'Pemandangan rumah dan taman tampak sangat indah!',
+                requiredShapes: ['triangle', 'square', 'rectangle', 'circle'],
+                slots: [
+                    {
+                        shape: 'triangle',
+                        emptySvg: `<polygon points="260,55 395,145 125,145" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="5" stroke-dasharray="10,8" stroke-linejoin="round"/><text x="260" y="116" text-anchor="middle" fill="#868E96" font-size="18" font-weight="bold">?</text>`,
+                        filledSvg: `<polygon points="260,55 395,145 125,145" fill="#FF6B6B" stroke="#C92A2A" stroke-width="6" stroke-linejoin="round"/>`,
+                        matchVoice: 'Atap rumah berbentuk Segitiga!'
+                    },
+                    {
+                        shape: 'square',
+                        emptySvg: `<rect x="170" y="180" width="70" height="70" rx="8" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="5" stroke-dasharray="8,6"/><text x="205" y="220" text-anchor="middle" fill="#868E96" font-size="18" font-weight="bold">?</text>`,
+                        filledSvg: `<rect x="170" y="180" width="70" height="70" rx="8" fill="#4DABF7" stroke="#1864AB" stroke-width="5"/><line x1="205" y1="180" x2="205" y2="250" stroke="#1864AB" stroke-width="4"/><line x1="170" y1="215" x2="240" y2="215" stroke="#1864AB" stroke-width="4"/>`,
+                        matchVoice: 'Jendela rumah berbentuk Persegi!'
+                    },
+                    {
+                        shape: 'rectangle',
+                        emptySvg: `<rect x="275" y="180" width="65" height="110" rx="8" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="5" stroke-dasharray="8,6"/><text x="307" y="240" text-anchor="middle" fill="#868E96" font-size="18" font-weight="bold">?</text>`,
+                        filledSvg: `<rect x="275" y="180" width="65" height="110" rx="8" fill="#51CF66" stroke="#2B8A3E" stroke-width="5"/><circle cx="326" cy="235" r="6" fill="#FFD43B"/>`,
+                        matchVoice: 'Pintu rumah berbentuk Persegi Panjang!'
+                    },
+                    {
+                        shape: 'circle',
+                        emptySvg: `<circle cx="535" cy="95" r="44" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="5" stroke-dasharray="8,6"/><text x="535" y="101" text-anchor="middle" fill="#868E96" font-size="18" font-weight="bold">?</text>`,
+                        filledSvg: `<circle cx="535" cy="95" r="44" fill="#FFD43B" stroke="#F59F00" stroke-width="6"/><circle cx="520" cy="88" r="4" fill="#212529"/><circle cx="550" cy="88" r="4" fill="#212529"/><path d="M 522 104 Q 535 115 548 104" stroke="#212529" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+                        matchVoice: 'Matahari bersinar berbentuk Lingkaran!'
+                    }
+                ],
+                baseSvg: `
+                    <rect x="0" y="290" width="700" height="60" fill="#51CF66"/>
+                    <rect x="145" y="145" width="230" height="145" rx="8" fill="#FFF3BF" stroke="#F59F00" stroke-width="5"/>
+                    <rect x="475" y="210" width="24" height="80" fill="#862E08"/>
+                    <circle cx="487" cy="185" r="48" fill="#40C057"/>
+                `
+            },
+            {
+                id: 20, tier: 4, type: 'assembly', shortTitle: 'Misi Juara!',
+                title: '👑 Tahap 20: Misi Juara GeoKids!',
+                voiceInstruction: 'Tahap dua puluh, tantangan terakhir! Pasang semua bentuk untuk menjadi Juara Geo Kids!',
+                successMsg: 'Selamat! Kamu adalah Juara Geo Kids!',
+                requiredShapes: ['triangle', 'square', 'rectangle', 'circle'],
+                slots: [
+                    {
+                        shape: 'triangle',
+                        emptySvg: `<polygon points="225,45 360,140 90,140" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="5" stroke-dasharray="10,8" stroke-linejoin="round"/><text x="225" y="112" text-anchor="middle" fill="#868E96" font-size="18" font-weight="bold">?</text>`,
+                        filledSvg: `<polygon points="225,45 360,140 90,140" fill="#FF6B6B" stroke="#C92A2A" stroke-width="6" stroke-linejoin="round"/><line x1="160" y1="95" x2="290" y2="95" stroke="#FFC9C9" stroke-width="5" stroke-linecap="round"/>`,
+                        matchVoice: 'Bagus! Atap rumah berbentuk Segitiga!'
+                    },
+                    {
+                        shape: 'square',
+                        emptySvg: `<rect x="140" y="175" width="70" height="70" rx="8" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="5" stroke-dasharray="8,6"/><text x="175" y="217" text-anchor="middle" fill="#868E96" font-size="18" font-weight="bold">?</text>`,
+                        filledSvg: `<rect x="140" y="175" width="70" height="70" rx="8" fill="#4DABF7" stroke="#1864AB" stroke-width="5"/><line x1="175" y1="175" x2="175" y2="245" stroke="#1864AB" stroke-width="5"/><line x1="140" y1="210" x2="210" y2="210" stroke="#1864AB" stroke-width="5"/>`,
+                        matchVoice: 'Pintar! Jendela berbentuk Persegi!'
+                    },
+                    {
+                        shape: 'rectangle',
+                        emptySvg: `<rect x="245" y="175" width="65" height="115" rx="8" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="5" stroke-dasharray="8,6"/><text x="277" y="238" text-anchor="middle" fill="#868E96" font-size="18" font-weight="bold">?</text>`,
+                        filledSvg: `<rect x="245" y="175" width="65" height="115" rx="8" fill="#51CF66" stroke="#2B8A3E" stroke-width="5"/><circle cx="296" cy="235" r="6" fill="#FFD43B"/>`,
+                        matchVoice: 'Hebat! Pintu berbentuk Persegi Panjang!'
+                    },
+                    {
+                        shape: 'circle',
+                        emptySvg: `<circle cx="565" cy="252" r="36" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="5" stroke-dasharray="8,6"/><text x="565" y="258" text-anchor="middle" fill="#868E96" font-size="18" font-weight="bold">?</text>`,
+                        filledSvg: `<circle cx="565" cy="252" r="36" fill="#FFD43B" stroke="#F59F00" stroke-width="6"/><circle cx="565" cy="252" r="18" fill="#FFF9DB"/><circle cx="565" cy="252" r="6" fill="#F59F00"/>`,
+                        matchVoice: 'Keren! Roda sepeda berbentuk Lingkaran!'
+                    }
+                ],
+                baseSvg: `
+                    <rect x="0" y="290" width="700" height="60" fill="#51CF66"/>
+                    <line x1="0" y1="290" x2="700" y2="290" stroke="#2B8A3E" stroke-width="4"/>
+                    <rect x="110" y="140" width="230" height="150" rx="8" fill="#FFF3BF" stroke="#F59F00" stroke-width="5"/>
+                    <rect x="275" y="70" width="32" height="55" rx="4" fill="#FFA8A8" stroke="#E03131" stroke-width="4"/>
+                    <circle cx="430" cy="252" r="36" fill="#495057" stroke="#212529" stroke-width="5"/>
+                    <circle cx="430" cy="252" r="20" fill="#DEE2E6"/>
+                    <polyline points="430,252 485,252 525,205 465,205 430,252" fill="none" stroke="#FF6B6B" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+                    <line x1="465" y1="205" x2="455" y2="182" stroke="#FF6B6B" stroke-width="8" stroke-linecap="round"/>
+                    <rect x="440" y="174" width="32" height="12" rx="6" fill="#212529"/>
+                    <line x1="525" y1="205" x2="565" y2="252" stroke="#FF6B6B" stroke-width="8" stroke-linecap="round"/>
+                    <line x1="525" y1="205" x2="515" y2="175" stroke="#ADB5BD" stroke-width="7" stroke-linecap="round"/>
+                    <line x1="505" y1="175" x2="532" y2="175" stroke="#212529" stroke-width="8" stroke-linecap="round"/>
+                `
+            }
+        ];
+
+        /* =========================================================================
+           6. STATE PROGRES 20 LEVEL & PENYIMPANAN LOKAL
+           ========================================================================= */
+        let currentLevelId = 1;
+        let unlockedMaxLevel = 1;
+        let completedLevels = {}; // { 1: true, 2: true, ... }
+        let activeMaterialKey = null;
+
+        // Muat progres tersimpan jika ada
+        try {
+            const saved = JSON.parse(localStorage.getItem('geokids_progress_v1'));
+            if (saved) {
+                unlockedMaxLevel = saved.unlockedMaxLevel || 1;
+                completedLevels = saved.completedLevels || {};
+            }
+        } catch (e) {
+            // Abaikan jika localStorage tidak tersedia
+        }
+
+        function saveProgress() {
+            try {
+                localStorage.setItem('geokids_progress_v1', JSON.stringify({
+                    unlockedMaxLevel,
+                    completedLevels
+                }));
+            } catch (e) {}
+        }
+
+        function getTotalStars() {
+            return Object.keys(completedLevels).filter(k => completedLevels[k]).length;
+        }
+
+        function unlockAllLevels() {
+            playSuccessSound();
+            unlockedMaxLevel = 20;
+            saveProgress();
+            renderLevelMap();
+            speakText('Semua dua puluh tahap sudah terbuka! Ayo pilih tahap mana saja yang ingin kamu mainkan!');
+        }
+
+        /* =========================================================================
+           7. NAVIGASI LAYAR & HEADER
+           ========================================================================= */
+        function showScreen(screenId) {
+            ['home-screen', 'material-screen', 'level-map-screen', 'quiz-screen', 'assembly-screen', 'victory-screen'].forEach(id => {
+                const el = document.getElementById(id);
+                el.classList.add('hidden');
+                el.classList.remove('flex');
+            });
+
+            const target = document.getElementById(screenId);
+            target.classList.remove('hidden');
+            target.classList.add('flex');
+
+            const btnHome = document.getElementById('btn-home');
+            const btnMapNav = document.getElementById('btn-map-nav');
+            const progressBar = document.getElementById('gameplay-progress');
+            const btnRepeat = document.getElementById('btn-repeat-voice');
+
+            const setVis = (el, visible) => {
+                if (visible) {
+                    el.classList.remove('hidden');
+                    el.classList.add('flex');
+                } else {
+                    el.classList.add('hidden');
+                    el.classList.remove('flex');
+                }
+            };
+
+            if (screenId === 'home-screen') {
+                setVis(btnHome, false);
+                setVis(btnMapNav, false);
+                setVis(progressBar, false);
+                setVis(btnRepeat, false);
+            } else if (screenId === 'material-screen') {
+                setVis(btnHome, true);
+                setVis(btnMapNav, true);
+                setVis(progressBar, false);
+                setVis(btnRepeat, true);
+            } else if (screenId === 'level-map-screen') {
+                setVis(btnHome, true);
+                setVis(btnMapNav, false);
+                setVis(progressBar, false);
+                setVis(btnRepeat, false);
+            } else if (screenId === 'victory-screen') {
+                setVis(btnHome, true);
+                setVis(btnMapNav, true);
+                setVis(progressBar, false);
+                setVis(btnRepeat, false);
+            } else {
+                setVis(btnHome, true);
+                setVis(btnMapNav, true);
+                setVis(progressBar, true);
+                setVis(btnRepeat, true);
+            }
+        }
+
+        function goHome() {
+            playPopSound();
+            stopConfetti();
+            cancelSpeech();
+            document.getElementById('level-complete-modal').classList.add('hidden');
+            showScreen('home-screen');
+        }
+
+        /* =========================================================================
+           8. MENU MATERI INTERAKTIF
+           ========================================================================= */
+        function openMaterialMenu() {
+            playPopSound();
+            if (bgmEnabled && !bgmPlaying) startBGM();
+
+            activeMaterialKey = null;
+            showScreen('material-screen');
+            renderMaterialCards();
+
+            document.getElementById('material-mascot').textContent = '🦉';
+            document.getElementById('material-detail-title').textContent = 'Pilih salah satu bentuk di atas!';
+            document.getElementById('material-detail-desc').textContent = 'Setiap bentuk punya ciri khas dan benda yang mirip di sekitar kita.';
+
+            speakText('Ayo belajar mengenal empat bentuk geometri dasar! Sentuh salah satu kartu bentuk di layar ya!');
+        }
+
+        function renderMaterialCards() {
+            const grid = document.getElementById('material-cards-grid');
+            grid.innerHTML = '';
+
+            MATERIAL_DATA.forEach(item => {
+                const isActive = activeMaterialKey === item.key;
+                const card = document.createElement('div');
+                card.className = `game-card ${item.borderColor} p-2.5 sm:p-4 flex flex-col items-center justify-between text-center cursor-pointer ${isActive ? 'selected animate-pop-card' : ''}`;
+
+                card.innerHTML = `
+                    <span class="${item.badgeColor} font-bold px-3 py-0.5 rounded-full text-xs sm:text-sm mb-1">
+                        ${item.name}
+                    </span>
+                    <div class="w-16 h-16 sm:w-24 sm:h-24 my-1 flex items-center justify-center">
+                        ${SHAPE_SVGS[item.key]}
+                    </div>
+                    <p class="text-slate-600 font-semibold text-xs sm:text-sm leading-tight mb-2">
+                        ${item.traits}
+                    </p>
+                    <div class="w-full bg-slate-50 border-2 border-slate-200 rounded-2xl p-1.5 sm:p-2 flex items-center justify-center gap-2">
+                        <div class="w-8 h-8 sm:w-11 sm:h-11 flex-shrink-0">
+                            ${OBJECT_SVGS[item.exampleKey]}
+                        </div>
+                        <div class="text-left">
+                            <div class="text-[10px] sm:text-xs text-slate-400 font-bold uppercase">Contoh:</div>
+                            <div class="text-xs sm:text-sm text-slate-800 font-bold leading-tight">${item.exampleName}</div>
+                        </div>
+                    </div>
+                `;
+
+                card.onclick = () => {
+                    playSuccessSound();
+                    activeMaterialKey = item.key;
+                    renderMaterialCards();
+                    document.getElementById('material-mascot').textContent = '🌟';
+                    document.getElementById('material-detail-title').textContent = `${item.name} — Contoh: ${item.exampleName}`;
+                    document.getElementById('material-detail-desc').textContent = `${item.traits}. Seperti ${item.exampleName.toLowerCase()}!`;
+                    speakText(item.narration);
+                };
+                grid.appendChild(card);
+            });
+        }
+
+        /* =========================================================================
+           9. MENU PETA 20 LEVEL (4 TINGKATAN SOAL)
+           ========================================================================= */
+        function openLevelMap() {
+            playPopSound();
+            stopConfetti();
+            cancelSpeech();
+            document.getElementById('level-complete-modal').classList.add('hidden');
+            showScreen('level-map-screen');
+            renderLevelMap();
+            speakText('Pilih tahap permainan yang ingin kamu mainkan!');
+        }
+
+        function openLevelMapFromModal() {
+            document.getElementById('level-complete-modal').classList.add('hidden');
+            openLevelMap();
+        }
+
+        function renderLevelMap() {
+            const totalStars = getTotalStars();
+            document.getElementById('map-stars-summary').textContent = `${totalStars} dari 20 ⭐`;
+
+            const container = document.getElementById('levels-container');
+            container.innerHTML = '';
+
+            TIER_INFO.forEach(tierObj => {
+                const tierLevels = LEVELS_CONFIG.filter(l => l.tier === tierObj.tier);
+
+                const section = document.createElement('div');
+                section.className = `bg-white/95 border-4 ${tierObj.cardBg} rounded-3xl p-3 sm:p-4 shadow-md`;
+
+                let cardsHtml = `<div class="grid grid-cols-5 gap-2 sm:gap-3 mt-2.5">`;
+                tierLevels.forEach(lvl => {
+                    const isUnlocked = lvl.id <= unlockedMaxLevel;
+                    const isCompleted = !!completedLevels[lvl.id];
+
+                    let btnStyle = 'bg-slate-100 border-slate-300 text-slate-400 opacity-75 cursor-not-allowed';
+                    let statusIcon = '🔒';
+
+                    if (isCompleted) {
+                        btnStyle = 'bg-gradient-to-b from-amber-300 to-amber-400 border-amber-500 text-amber-950 cursor-pointer btn-bouncy';
+                        statusIcon = '⭐';
+                    } else if (isUnlocked) {
+                        btnStyle = 'bg-gradient-to-b from-sky-300 to-sky-500 border-sky-600 text-white cursor-pointer btn-bouncy';
+                        statusIcon = '▶️';
+                    }
+
+                    cardsHtml += `
+                        <button onclick="selectLevelFromMap(${lvl.id})" ${!isUnlocked ? 'disabled' : ''} class="border-3 rounded-2xl p-1.5 sm:p-2.5 flex flex-col items-center justify-center text-center ${btnStyle}">
+                            <span class="text-base sm:text-2xl font-bold leading-none">${lvl.id}</span>
+                            <span class="text-sm sm:text-lg my-0.5">${statusIcon}</span>
+                            <span class="text-[10px] sm:text-xs font-bold leading-tight line-clamp-1">${lvl.shortTitle}</span>
+                        </button>
+                    `;
+                });
+                cardsHtml += `</div>`;
+
+                section.innerHTML = `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                        <div>
+                            <span class="inline-block ${tierObj.badgeColor} font-bold px-3 py-0.5 rounded-full text-xs sm:text-sm">
+                                ${tierObj.title}
+                            </span>
+                            <p class="text-slate-600 text-xs sm:text-sm font-medium mt-0.5">${tierObj.subtitle}</p>
+                        </div>
+                    </div>
+                    ${cardsHtml}
+                `;
+
+                container.appendChild(section);
+            });
+        }
+
+        function selectLevelFromMap(levelId) {
+            if (levelId > unlockedMaxLevel) {
+                playGentleBounceSound();
+                speakText('Selesaikan tahap sebelumnya dulu ya, atau tekan tombol Buka Semua Tahap!');
+                return;
+            }
+            playPopSound();
+            if (bgmEnabled && !bgmPlaying) startBGM();
+            loadLevel(levelId);
+        }
+
+        function startGameFromBeginning() {
+            playPopSound();
+            if (bgmEnabled && !bgmPlaying) startBGM();
+            stopConfetti();
+            // Mulai dari tahap tertinggi yang terbuka atau tahap 1
+            const startId = unlockedMaxLevel <= 20 ? unlockedMaxLevel : 1;
+            loadLevel(startId);
+        }
+
+        /* =========================================================================
+           10. ENGINE PERMAINAN: MODE KUIS (PILIH BENDA / TEBAK CIRI)
+           ========================================================================= */
+        function updateGameplayHeader(lvlData) {
+            document.getElementById('tier-badge').textContent = `Tingkat ${lvlData.tier}`;
+            document.getElementById('level-badge').textContent = `Tahap ${lvlData.id} / 20`;
+            document.getElementById('total-stars-count').textContent = `${getTotalStars()}/20`;
+        }
+
+        function loadLevel(levelId) {
+            const lvlData = LEVELS_CONFIG.find(l => l.id === levelId);
+            if (!lvlData) return;
+
+            currentLevelId = levelId;
+            updateGameplayHeader(lvlData);
+
+            if (lvlData.type === 'quiz') {
+                showScreen('quiz-screen');
+                renderQuizLevel(lvlData);
+            } else if (lvlData.type === 'assembly') {
+                showScreen('assembly-screen');
+                renderAssemblyLevel(lvlData);
+            }
+        }
+
+        function renderQuizLevel(data) {
+            const shapeContainer = document.getElementById('target-shape-display');
+            if (data.shapeKey === 'detective') {
+                shapeContainer.innerHTML = `<div class="text-5xl sm:text-7xl">🕵️‍♂️</div>`;
+            } else {
+                shapeContainer.innerHTML = SHAPE_SVGS[data.shapeKey];
+            }
+
+            document.getElementById('shape-name-badge').textContent = data.badgeText;
+            document.getElementById('instruction-text').textContent = data.instruction;
+            document.getElementById('mascot-avatar').textContent = '🦉';
+            document.getElementById('mascot-speech').textContent = 'Sentuh jawaban yang paling tepat ya!';
+
+            const grid = document.getElementById('options-grid');
+            grid.innerHTML = '';
+
+            // Atur grid kolom responsif sesuai jumlah pilihan (2, 3, atau 4)
+            if (data.options.length === 2) {
+                grid.className = 'grid grid-cols-2 gap-4 sm:gap-8 w-full max-w-2xl my-auto px-2';
+            } else if (data.options.length === 4) {
+                grid.className = 'grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4 w-full max-w-4xl my-auto px-1';
+            } else {
+                grid.className = 'grid grid-cols-3 gap-2.5 sm:gap-5 w-full max-w-4xl my-auto px-1';
+            }
+
+            data.options.forEach(opt => {
+                const card = document.createElement('button');
+                card.className = 'game-card p-3 sm:p-5 flex flex-col items-center justify-center cursor-pointer focus:outline-none';
+                card.innerHTML = `
+                    <div class="w-20 h-20 sm:w-28 sm:h-28 mb-2 pointer-events-none flex items-center justify-center">
+                        ${OBJECT_SVGS[opt.id]}
+                    </div>
+                    <span class="text-slate-800 font-bold text-sm sm:text-xl pointer-events-none leading-tight text-center">
+                        ${opt.label}
+                    </span>
+                `;
+                card.onclick = () => handleQuizAnswer(card, opt, data);
+                grid.appendChild(card);
+            });
+
+            speakText(data.voiceInstruction);
+        }
+
+        function handleQuizAnswer(cardEl, option, levelData) {
+            if (option.isCorrect) {
+                markLevelCompleted(levelData.id, levelData.successMsg);
+            } else {
+                playGentleBounceSound();
+                cardEl.classList.remove('animate-wobble');
+                void cardEl.offsetWidth;
+                cardEl.classList.add('animate-wobble');
+
+                document.getElementById('mascot-avatar').textContent = '🤔';
+                document.getElementById('mascot-speech').textContent = `Itu ${option.label}. Ayo coba cari jawaban yang tepat!`;
+                speakText(`Itu ${option.label}. Ayo coba lagi!`);
+            }
+        }
+
+        /* =========================================================================
+           11. ENGINE PERMAINAN: MODE RAKIT ADEGAN (DRAG & TAP)
+           ========================================================================= */
+        let selectedAssemblyShape = null;
+        let matchedAssemblyShapes = {};
+
+        function renderAssemblyLevel(lvlData) {
+            selectedAssemblyShape = null;
+            matchedAssemblyShapes = {};
+            lvlData.requiredShapes.forEach(s => matchedAssemblyShapes[s] = false);
+
+            document.getElementById('assembly-title').textContent = lvlData.title;
+            document.getElementById('assembly-subtitle').textContent = 'Seret bentuk ke bayangannya, atau ketuk bentuk lalu ketuk tempatnya!';
+
+            renderAssemblySvg(lvlData);
+            renderAssemblyTray(lvlData);
+            speakText(lvlData.voiceInstruction);
+        }
+
+        function renderAssemblySvg(lvlData) {
+            const svgEl = document.getElementById('assembly-svg');
+            let slotsMarkup = '';
+
+            lvlData.slots.forEach(slot => {
+                const isFilled = matchedAssemblyShapes[slot.shape];
+                slotsMarkup += `
+                    <g id="slot-${slot.shape}" class="drop-slot" data-shape="${slot.shape}" onclick="handleAssemblySlotClick('${slot.shape}')">
+                        ${isFilled ? slot.filledSvg : slot.emptySvg}
+                    </g>
+                `;
+            });
+
+            svgEl.innerHTML = lvlData.baseSvg + slotsMarkup;
+
+            // Pasang event drag-and-drop desktop pada setiap slot
+            lvlData.slots.forEach(slot => {
+                const slotEl = document.getElementById(`slot-${slot.shape}`);
+                if (!slotEl) return;
+                slotEl.ondragover = (e) => {
+                    e.preventDefault();
+                    slotEl.classList.add('highlight');
+                };
+                slotEl.ondragleave = () => {
+                    slotEl.classList.remove('highlight');
+                };
+                slotEl.ondrop = (e) => {
+                    e.preventDefault();
+                    slotEl.classList.remove('highlight');
+                    const draggedShape = e.dataTransfer.getData('text/plain') || selectedAssemblyShape;
+                    if (draggedShape === slot.shape) {
+                        completeAssemblyPiece(slot.shape);
+                    } else {
+                        playGentleBounceSound();
+                        speakText('Belum pas, coba cari tempat lain yang bentuknya sama!');
+                    }
+                };
+            });
+        }
+
+        function renderAssemblyTray(lvlData) {
+            const shapeNames = {
+                circle: 'Lingkaran',
+                triangle: 'Segitiga',
+                square: 'Persegi',
+                rectangle: 'Persegi Panjang'
+            };
+
+            const tray = document.getElementById('assembly-pieces-tray');
+            tray.innerHTML = '';
+
+            // Atur grid tray sesuai jumlah potongan (2, 3, atau 4)
+            const count = lvlData.requiredShapes.length;
+            tray.className = `grid grid-cols-${count} gap-2 sm:gap-4 w-full max-w-4xl bg-white/95 border-4 border-sky-400 rounded-3xl p-2 sm:p-2.5 shadow-lg`;
+
+            lvlData.requiredShapes.forEach(shapeKey => {
+                const isMatched = matchedAssemblyShapes[shapeKey];
+                const btn = document.createElement('div');
+                btn.draggable = !isMatched;
+                btn.className = `game-card p-2 sm:p-2.5 flex flex-col items-center justify-center cursor-pointer ${isMatched ? 'opacity-25 pointer-events-none' : ''}`;
+                if (selectedAssemblyShape === shapeKey) {
+                    btn.classList.add('selected');
+                }
+
+                btn.innerHTML = `
+                    <div class="w-11 h-11 sm:w-16 sm:h-16 pointer-events-none">
+                        ${SHAPE_SVGS[shapeKey]}
+                    </div>
+                    <span class="text-slate-700 font-bold text-xs sm:text-sm mt-1 text-center leading-tight pointer-events-none">
+                        ${shapeNames[shapeKey]}
+                    </span>
+                `;
+
+                btn.onclick = () => {
+                    if (isMatched) return;
+                    playPopSound();
+                    selectedAssemblyShape = shapeKey;
+                    renderAssemblyTray(lvlData);
+                    speakText(`Bentuk ${shapeNames[shapeKey]}. Sekarang ketuk tempat yang cocok di gambar!`);
+                };
+
+                btn.ondragstart = (e) => {
+                    selectedAssemblyShape = shapeKey;
+                    e.dataTransfer.setData('text/plain', shapeKey);
+                };
+
+                setupTouchDragAssembly(btn, shapeKey);
+                tray.appendChild(btn);
+            });
+        }
+
+        function handleAssemblySlotClick(targetShape) {
+            if (matchedAssemblyShapes[targetShape]) return;
+
+            if (!selectedAssemblyShape) {
+                playPopSound();
+                speakText('Pilih dulu bentuk warna-warni di bagian bawah ya!');
+                return;
+            }
+
+            if (selectedAssemblyShape === targetShape) {
+                completeAssemblyPiece(targetShape);
+            } else {
+                playGentleBounceSound();
+                const slotEl = document.getElementById(`slot-${targetShape}`);
+                if (slotEl) {
+                    slotEl.classList.remove('animate-wobble');
+                    void slotEl.offsetWidth;
+                    slotEl.classList.add('animate-wobble');
+                }
+                speakText('Belum pas, coba cari tempat lain yang bentuknya sama!');
+            }
+        }
+
+        function setupTouchDragAssembly(element, shapeKey) {
+            let clone = null;
+
+            element.addEventListener('touchstart', (e) => {
+                if (matchedAssemblyShapes[shapeKey]) return;
+                selectedAssemblyShape = shapeKey;
+                const touch = e.touches[0];
+                const rect = element.getBoundingClientRect();
+
+                clone = element.cloneNode(true);
+                clone.style.position = 'fixed';
+                clone.style.left = `${rect.left}px`;
+                clone.style.top = `${rect.top}px`;
+                clone.style.width = `${rect.width}px`;
+                clone.style.height = `${rect.height}px`;
+                clone.style.zIndex = '100';
+                clone.style.pointerEvents = 'none';
+                clone.style.opacity = '0.9';
+                clone.style.transform = 'scale(1.15)';
+                document.body.appendChild(clone);
+            }, { passive: true });
+
+            element.addEventListener('touchmove', (e) => {
+                if (!clone) return;
+                e.preventDefault();
+                const touch = e.touches[0];
+                clone.style.left = `${touch.clientX - clone.offsetWidth / 2}px`;
+                clone.style.top = `${touch.clientY - clone.offsetHeight / 2}px`;
+            }, { passive: false });
+
+            element.addEventListener('touchend', (e) => {
+                if (!clone) return;
+                const touch = e.changedTouches[0];
+                document.body.removeChild(clone);
+                clone = null;
+
+                const elemBelow = document.elementFromPoint(touch.clientX, touch.clientY);
+                const slotGroup = elemBelow ? elemBelow.closest('.drop-slot') : null;
+                if (slotGroup) {
+                    const targetShape = slotGroup.getAttribute('data-shape');
+                    handleAssemblySlotClick(targetShape);
+                }
+            });
+        }
+
+        function completeAssemblyPiece(shapeKey) {
+            const lvlData = LEVELS_CONFIG.find(l => l.id === currentLevelId);
+            if (!lvlData) return;
+
+            playSuccessSound();
+            matchedAssemblyShapes[shapeKey] = true;
+            selectedAssemblyShape = null;
+
+            const slotInfo = lvlData.slots.find(s => s.shape === shapeKey);
+            if (slotInfo) {
+                speakText(slotInfo.matchVoice);
+            }
+
+            renderAssemblySvg(lvlData);
+            renderAssemblyTray(lvlData);
+
+            const allDone = Object.values(matchedAssemblyShapes).every(Boolean);
+            if (allDone) {
+                setTimeout(() => {
+                    markLevelCompleted(lvlData.id, lvlData.successMsg);
+                }, 900);
+            }
+        }
+
+        /* =========================================================================
+           12. PENYELESAIAN TAHAP & KEMENANGAN AKHIR
+           ========================================================================= */
+        function markLevelCompleted(levelId, successMsg) {
+            playSuccessSound();
+            completedLevels[levelId] = true;
+            if (levelId >= unlockedMaxLevel && levelId < 20) {
+                unlockedMaxLevel = levelId + 1;
+            }
+            saveProgress();
+
+            const lvlData = LEVELS_CONFIG.find(l => l.id === levelId);
+            if (lvlData) updateGameplayHeader(lvlData);
+
+            if (levelId === 20) {
+                showVictory();
+                return;
+            }
+
+            document.getElementById('modal-title').textContent = `Tahap ${levelId} Selesai!`;
+            document.getElementById('modal-desc').textContent = successMsg;
+            document.getElementById('level-complete-modal').classList.remove('hidden');
+
+            speakText(`Hebat sekali! ${successMsg}`);
+        }
+
+        function nextLevel() {
+            playPopSound();
+            document.getElementById('level-complete-modal').classList.add('hidden');
+            if (currentLevelId < 20) {
+                loadLevel(currentLevelId + 1);
+            } else {
+                showVictory();
+            }
+        }
+
+        function showVictory() {
+            document.getElementById('level-complete-modal').classList.add('hidden');
+            showScreen('victory-screen');
+            playVictoryFanfare();
+            startConfetti();
+            speakText('Hore! Selamat, kamu berhasil menyelesaikan seluruh dua puluh tahap dan menjadi Juara Geo Kids!');
+        }
+
+        /* =========================================================================
+           13. ANIMASI KONFETI PERAYAAN (HTML5 CANVAS)
+           ========================================================================= */
+        const confettiCanvas = document.getElementById('confetti-canvas');
+        const cCtx = confettiCanvas.getContext('2d');
+        let confettiPieces = [];
+        let confettiAnimId = null;
+
+        function resizeConfettiCanvas() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeConfettiCanvas);
+        resizeConfettiCanvas();
+
+        function startConfetti() {
+            confettiPieces = [];
+            const colors = ['#FF6B6B', '#FFD43B', '#51CF66', '#4DABF7', '#CC5DE8', '#FF922B'];
+            for (let i = 0; i < 130; i++) {
+                confettiPieces.push({
+                    x: Math.random() * confettiCanvas.width,
+                    y: Math.random() * confettiCanvas.height - confettiCanvas.height,
+                    w: Math.random() * 12 + 8,
+                    h: Math.random() * 8 + 6,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    vy: Math.random() * 3 + 2,
+                    vx: Math.random() * 2 - 1,
+                    rot: Math.random() * 360,
+                    vRot: Math.random() * 6 - 3
+                });
+            }
+            animateConfetti();
+        }
+
+        function animateConfetti() {
+            cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            confettiPieces.forEach(p => {
+                p.y += p.vy;
+                p.x += p.vx;
+                p.rot += p.vRot;
+                if (p.y > confettiCanvas.height) {
+                    p.y = -20;
+                    p.x = Math.random() * confettiCanvas.width;
+                }
+                cCtx.save();
+                cCtx.translate(p.x, p.y);
+                cCtx.rotate((p.rot * Math.PI) / 180);
+                cCtx.fillStyle = p.color;
+                cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                cCtx.restore();
+            });
+            confettiAnimId = requestAnimationFrame(animateConfetti);
+        }
+
+        function stopConfetti() {
+            if (confettiAnimId) {
+                cancelAnimationFrame(confettiAnimId);
+                confettiAnimId = null;
+            }
+            cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        }
+    </script>
+</body>
+</html>
